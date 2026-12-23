@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#92d5f5" />
+<meta name="application-name" content="世界時區" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="世界時區" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png" />
+<title>世界時區</title>
+<style>
+  button, [role="button"], select, summary, input { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  :root{
+    --bg:#e8eff4; --panel:#ffffff; --panel2:#f2f7fa; --ink:#152833; --muted:#5b7282;
+    --line:#cfdde6; --accent:#c93a32; --accent-soft:#fdeceb; --gold:#b97e10;
+    --ocean:#d7e7f0; --land:rgba(255,255,255,.52); --coast:#47606f;
+    --band-alpha:.5; --chip:#ffffff; --shadow:0 10px 30px rgba(21,50,70,.12);
+    --sel:#c93a32;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;background:#e8eff4}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    line-height:1.55;}
+  .wrap{max-width:1440px;margin:0 auto;padding:10px 10px 30px}
+  /* ---------- top strip ---------- */
+  .top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+    padding:4px 2px 12px}
+  .top h1{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:clamp(24px,3.5vw,32px);font-weight:900;
+    margin:0;letter-spacing:.02em;flex:0 0 auto}
+  /* 中間上方的城市選擇橫條 */
+  .citypick{flex:1 1 280px;max-width:540px;min-width:210px;margin:0 auto}
+  .citypick select{width:100%;height:48px;appearance:none;-webkit-appearance:none;
+    border:1.5px solid var(--line);border-radius:999px;color:var(--ink);
+    font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;
+    padding:0 46px 0 20px;box-shadow:var(--shadow);
+    background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b7282' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center}
+  .citypick select:focus{border-color:var(--accent);outline:none}
+  /* 右上時鐘：寬度依內容收窄、整組靠右，不留多餘空白 */
+  .clocks{display:flex;gap:10px;flex-wrap:wrap;flex:0 0 auto;margin-left:auto;justify-content:flex-end}
+  .clock{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:7px 14px 8px 10px;box-shadow:var(--shadow);flex:0 0 auto;width:fit-content;
+    display:flex;align-items:center;gap:10px}
+  /* 數位時間旁的圓形指針時鐘（只有時針與分針） */
+  .analog{width:62px;height:62px;flex:0 0 auto;display:block}
+  .analog .face{fill:var(--panel2);stroke:var(--line);stroke-width:2}
+  .analog .tick{stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+  .analog .num{font-size:11px;font-weight:800;fill:var(--ink);text-anchor:middle;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
+  .analog .hh{stroke:var(--accent);stroke-width:4.5;stroke-linecap:round}
+  .analog .mh{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+  .analog .pin{fill:var(--accent)}
+  .analog.idle .face{fill:#fff}
+  .analog.idle .num,.analog.idle .tick{opacity:.35}
+  .clock .lab{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.08em;white-space:nowrap}
+  .clock .lab b{color:var(--accent)}
+  .clock .time{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+  .clock .date{font-size:12px;color:var(--muted);white-space:nowrap}
+  @media (max-width:900px){
+    .clocks{order:2}
+    .citypick{order:3;flex-basis:100%;max-width:none;margin:0}
+  }
+  @media (max-width:560px){
+    .clock{padding:6px 10px 7px 8px;gap:7px}
+    .analog{width:46px;height:46px}
+    .clock .lab{font-size:11px}
+    .clock .time{font-size:20px}
+  }
+  /* 地圖左下角的語音按鈕：再唸一次／停止 */
+  .voicebtn{position:absolute;left:12px;bottom:12px;z-index:3;display:none;
+    align-items:center;gap:7px;border:1.5px solid var(--line);border-radius:999px;
+    background:var(--panel);color:var(--ink);font-family:inherit;font-size:15px;
+    font-weight:800;padding:9px 16px 9px 13px;cursor:pointer;box-shadow:var(--shadow)}
+  .voicebtn.show{display:inline-flex}
+  .voicebtn svg{width:19px;height:19px;flex:0 0 auto}
+  .voicebtn.playing{border-color:var(--accent);color:var(--accent)}
+  /* ---------- map ---------- */
+  .mapcard{background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow);overflow:hidden}
+  .mapview{position:relative;overflow:hidden;background:var(--ocean)}
+  .mapinner svg{display:block;width:100%;height:auto}
+  .band{opacity:var(--band-alpha)}
+  .grat{stroke:var(--coast)}
+  .landpath{fill:var(--land);stroke:var(--coast);stroke-linejoin:round}
+  .taiwanpath{fill:var(--accent);stroke:var(--accent);stroke-linejoin:round}
+  .selband{fill:none;stroke:var(--sel)}
+  .fracchip{fill:var(--gold)}
+  .bandnum{font-size:27px;font-weight:700;fill:var(--ink);opacity:.62;text-anchor:middle;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
+  .labelpill{fill:var(--panel);stroke:var(--line);stroke-width:2;opacity:.96}
+  .labelpill.hero{stroke:var(--accent);stroke-width:3}
+  .leader{stroke:var(--muted);stroke-width:2.5;opacity:.75}
+  .citydot{fill:var(--accent);stroke:#fff;stroke-width:3}
+  .citylab{font-size:33px;font-weight:800;fill:var(--ink);text-anchor:middle;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
+  .citylab.hero{fill:var(--accent)}
+  /* 語音正唸到的城市：地圖標籤與詳情列一起亮起來 */
+  .labelpill.speaking{fill:var(--accent);stroke:var(--accent)}
+  .citylab.speaking{fill:#fff}
+  .cityrow.speaking{background:var(--accent-soft);border-radius:10px;
+    padding-left:8px;padding-right:8px;margin-left:-8px;margin-right:-8px}
+  .offchip{font-size:24px;font-weight:900;fill:#fff;text-anchor:middle;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
+  .marker{cursor:pointer}
+  .marker.on rect{fill:var(--accent)}
+  .pulse{fill:none;stroke:var(--accent);stroke-width:3;opacity:.85}
+  @media (prefers-reduced-motion: no-preference){
+    .pulse{animation:pulse 2.2s ease-out infinite;transform-origin:center;transform-box:fill-box}
+    @keyframes pulse{0%{transform:scale(.45);opacity:.9}80%{transform:scale(1.5);opacity:0}100%{opacity:0}}
+  }
+  /* ---------- search ---------- */
+  .searchrow{display:flex;gap:10px;align-items:center;margin:18px 0 12px;flex-wrap:wrap}
+  .searchrow label{font-weight:700;font-size:15px}
+  .searchrow input{flex:1 1 220px;max-width:460px;padding:10px 16px;border-radius:999px;
+    border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:16px;
+    font-family:inherit;outline:none}
+  .searchrow input:focus{border-color:var(--accent)}
+  .searchrow .count{font-size:13px;color:var(--muted)}
+  /* ---------- layout below ---------- */
+  .cols{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+  @media (min-width:980px){.cols{grid-template-columns:380px 1fr}
+    .detail{position:sticky;top:14px}}
+  /* ---------- detail ---------- */
+  .detail{background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow);padding:20px 20px 14px}
+  .detail .off{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:40px;font-weight:900;line-height:1.1}
+  .detail .off .tw{font-size:14px;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-weight:900;
+    color:#fff;background:var(--accent);border-radius:999px;padding:3px 12px;vertical-align:9px;
+    margin-left:8px;letter-spacing:.05em}
+  .detail .zname{font-size:17px;font-weight:700;margin-top:2px}
+  .detail .diff{color:var(--muted);font-size:14px;margin-top:2px}
+  .detail .stdtime{display:flex;align-items:baseline;gap:10px;margin:14px 0 4px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+  .detail .stdtime .t{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums}
+  .detail .stdtime .l{font-size:12.5px;color:var(--muted);line-height:1.4}
+  .detail h3{font-size:13px;letter-spacing:.14em;color:var(--muted);margin:16px 0 6px}
+  .cityrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    padding:7px 2px;border-bottom:1px dashed var(--line)}
+  .cityrow:last-child{border-bottom:none}
+  .cityrow .cn{font-weight:700;font-size:16px}
+  .cityrow .cc{color:var(--muted);font-size:13px;margin-left:6px;font-weight:400}
+  .cityrow .ct{text-align:right;font-variant-numeric:tabular-nums}
+  .cityrow .ct .hh{font-size:19px;font-weight:900}
+  .cityrow .ct .dd{display:block;font-size:11.5px;color:var(--muted)}
+  .dstbadge{display:inline-block;font-size:11px;font-weight:700;color:var(--gold);
+    border:1px solid var(--gold);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
+  .detail .note{font-size:13px;color:var(--muted);margin-top:12px}
+  .detail .prompt{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:30px;font-weight:900;line-height:1.2}
+  .detail .promptsub{color:var(--muted);font-size:15px;margin-top:8px}
+  .herobadge{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);
+    border:1px solid var(--accent);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
+  /* ---------- zone cards ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+  @media (max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:8px}}
+  .card{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;
+    padding:12px 14px 11px;cursor:pointer;color:var(--ink);font-family:inherit;width:100%;
+    position:relative;transition:border-color .15s, box-shadow .15s}
+  .card:hover{border-color:var(--muted)}
+  .card.on{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel) inset}
+  .card.taiwan{background:var(--accent-soft);border-color:var(--accent)}
+  .card .swatch{position:absolute;top:0;left:0;right:0;height:6px;border-radius:16px 16px 0 0}
+  .card .off{font-size:19px;font-weight:900;margin-top:4px;font-variant-numeric:tabular-nums}
+  .card .off .twtag{font-size:11px;color:#fff;background:var(--accent);border-radius:999px;
+    padding:1px 8px;margin-left:6px;vertical-align:3px;letter-spacing:.05em}
+  .card .zn{font-size:12.5px;color:var(--muted);font-weight:700}
+  .card .tm{font-size:25px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+  .card .tm .d{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+  .card .cities{font-size:13.5px;line-height:1.5;margin-top:2px}
+  .card .vs{font-size:12px;color:var(--muted);margin-top:5px}
+  .noresult{grid-column:1/-1;text-align:center;color:var(--muted);padding:26px 0}
+  /* ---------- notes ---------- */
+  .notes{margin-top:22px;background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:18px 22px;box-shadow:var(--shadow)}
+  .notes h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:20px;margin:0 0 10px}
+  .notes ul{margin:0;padding-left:1.25em}
+  .notes li{margin:7px 0;font-size:14.5px}
+  .notes b{color:var(--accent)}
+  footer{margin-top:16px;font-size:12.5px;color:var(--muted);text-align:center}
+  footer a{color:var(--muted)}
+  :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>世界時區地圖</h1>
+    <div class="citypick">
+      <select id="citySelect" aria-label="選擇城市">
+        <option value="" selected>選擇城市（世界30大＋各時區代表）</option>
+      </select>
+    </div>
+    <div class="clocks">
+      <div class="clock">
+        <svg class="analog" id="taipeiAnalog" viewBox="0 0 64 64" role="img" aria-label="台北時間圓形時鐘"></svg>
+        <div>
+          <div class="lab"><b>★ 台灣-台北</b> UTC+8</div>
+          <div class="time" id="taipeiClock">--:--</div>
+          <div class="date" id="taipeiDate"></div>
+        </div>
+      </div>
+      <div class="clock">
+        <svg class="analog idle" id="heroAnalog" viewBox="0 0 64 64" role="img" aria-label="所選時區圓形時鐘"></svg>
+        <div>
+          <div class="lab" id="heroLab">所選時區</div>
+          <div class="time" id="heroClock">--:--</div>
+          <div class="date" id="heroDate">點色帶或選城市</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="mapcard" aria-label="世界時區地圖">
+    <div class="mapview" id="mapview">
+      <div class="mapinner" id="mapinner"></div>
+      <button type="button" class="voicebtn" id="voiceBtn" aria-label="再唸一次城市和時間"></button>
+    </div>
+    <audio id="voice" preload="auto" playsinline></audio>
+  </section>
+
+  <div class="searchrow">
+    <label for="q">找城市或國家</label>
+    <input id="q" type="search" placeholder="例如：紐約、澳洲、UTC+9…" autocomplete="off">
+    <span class="count" id="qcount"></span>
+  </div>
+
+  <div class="cols">
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <section class="notes">
+    <h2>看地圖前先知道的幾件事</h2>
+    <ul>
+      <li><b>台灣是 UTC+8</b>，和北京、上海、香港、新加坡、吉隆坡、馬尼拉、伯斯同一時間；比東京、首爾（UTC+9）慢 1 小時，比曼谷（UTC+7）快 1 小時。</li>
+      <li><b>不是整點的時區</b>：印度與斯里蘭卡 UTC+5:30、伊朗 UTC+3:30、阿富汗 UTC+4:30、緬甸 UTC+6:30、澳洲中部 UTC+9:30、紐芬蘭 UTC−3:30；尼泊爾更特別，是 UTC+5:45。</li>
+      <li><b>夏令時間</b>：歐洲、北美、紐澳等地在當地夏季把時鐘撥快 1 小時。本圖色帶與卡片標的是<b>標準時差</b>；左側詳情裡每個城市的時間是即時換算，已包含夏令時間，並會標示出來。</li>
+      <li><b>換日線兩邊差一天</b>：吉里巴斯萊恩群島 UTC+14 是全世界最早迎接新的一天的地方；它和夏威夷（UTC−10）鐘面時刻相同，日期卻差一整天。</li>
+      <li><b>大國橫跨多個時區</b>：俄羅斯有 11 個時區、美國本土 4 個（加阿拉斯加與夏威夷共 6 個）、澳洲 3 個；中國雖然東西很寬，全國統一用 UTC+8。</li>
+    </ul>
+  </section>
+  <footer>城市與國家名稱採台灣常見譯名 · 時間依你裝置的時鐘即時換算 · <a href="https://www.facebook.com/maps/attribution_terms" target="_blank" rel="noopener">© OpenStreetMap contributors, Map Data Legal Notices</a></footer>
+</div>
+<script>
+"use strict";
+/* ===== 資料：off = 標準時差（分鐘）；cities: [城市, 國家/地區, IANA 時區, 經度, 緯度] =====
+   每區至多 5 個城市，而且同一個國家在同一時區最多出現一次：
+   選城原則是城市知名度優先（不是城市大小），首都優先入選；
+   該時區國家數不足 5 個時就只列實際有的（例如 +9:30 只有澳洲一個、
+   +5:30 印度加斯里蘭卡兩個），不硬湊同國家的第二個城市。
+   列表順序就是詳情列與語音播報的順序；第一個通常也是右上時鐘與選單的代表城市，
+   +8 例外：台灣-台北排第一先唸，右上時鐘與選單代表城市用 hero 指定的北京。 */
+var ZONES = [
+ {off:-720, name:"國際換日線西側", region:"太平洋", note:"貝克島與豪蘭島是美國屬地，沒有常住人口，是全世界日期最晚的時區。",
+  cities:[["貝克島","美國屬地","Etc/GMT+12",-176.5,0.2]]},
+ {off:-660, name:"薩摩亞時間", region:"太平洋",
+  cities:[["帕果帕果","美屬薩摩亞","Pacific/Pago_Pago",-170.7,-14.3],["阿洛菲","紐埃","Pacific/Niue",-169.9,-19.1]]},
+ {off:-600, name:"夏威夷—阿留申時間", region:"太平洋 · 美洲",
+  cities:[["檀香山","美國夏威夷","Pacific/Honolulu",-158.0,21.3],["帕皮提","大溪地（法屬玻里尼西亞）","Pacific/Tahiti",-149.6,-17.7],["阿瓦魯阿","庫克群島","Pacific/Rarotonga",-159.8,-21.2]]},
+ {off:-570, name:"馬克薩斯時間", region:"太平洋", frac:true,
+  cities:[["泰奧哈埃","馬克薩斯群島（法屬玻里尼西亞）","Pacific/Marquesas",-139.4,-9.5]]},
+ {off:-540, name:"阿拉斯加時間", region:"美洲",
+  cities:[["安克拉治","美國阿拉斯加","America/Anchorage",-149.9,61.2]]},
+ {off:-480, name:"北美太平洋時間", region:"美洲",
+  cities:[["洛杉磯","美國","America/Los_Angeles",-118.2,34.1],["溫哥華","加拿大","America/Vancouver",-123.1,49.3],["提華納","墨西哥","America/Tijuana",-117.0,32.5]]},
+ {off:-420, name:"北美山區時間", region:"美洲",
+  cities:[["鳳凰城","美國亞利桑那州","America/Phoenix",-112.1,33.4],["卡加利","加拿大","America/Edmonton",-114.1,51.1],["馬薩特蘭","墨西哥","America/Mazatlan",-106.4,23.2]]},
+ {off:-360, name:"北美中部時間", region:"美洲",
+  cities:[["墨西哥城","墨西哥","America/Mexico_City",-99.1,19.4],["芝加哥","美國","America/Chicago",-87.6,41.9],["瓜地馬拉市","瓜地馬拉","America/Guatemala",-90.5,14.6],["溫尼伯","加拿大","America/Winnipeg",-97.1,49.9],["聖薩爾瓦多","薩爾瓦多","America/El_Salvador",-89.2,13.7]]},
+ {off:-300, name:"北美東部時間", region:"美洲",
+  cities:[["紐約","美國","America/New_York",-74.0,40.7],["多倫多","加拿大","America/Toronto",-79.4,43.7],["哈瓦那","古巴","America/Havana",-82.4,23.1],["波哥大","哥倫比亞","America/Bogota",-74.1,4.7],["利馬","秘魯","America/Lima",-77.0,-12.0]]},
+ {off:-240, name:"大西洋時間", region:"美洲",
+  cities:[["聖地牙哥","智利","America/Santiago",-70.7,-33.4],["卡拉卡斯","委內瑞拉","America/Caracas",-66.9,10.5],["拉巴斯","玻利維亞","America/La_Paz",-68.2,-16.5],["聖多明哥","多明尼加","America/Santo_Domingo",-69.9,18.5],["聖胡安","波多黎各","America/Puerto_Rico",-66.1,18.5]]},
+ {off:-210, name:"紐芬蘭時間", region:"美洲", frac:true,
+  cities:[["聖約翰斯","加拿大紐芬蘭","America/St_Johns",-52.7,47.6]]},
+ {off:-180, name:"南美東部時間", region:"美洲",
+  cities:[["聖保羅","巴西","America/Sao_Paulo",-46.6,-23.6],["布宜諾斯艾利斯","阿根廷","America/Argentina/Buenos_Aires",-58.4,-34.6],["蒙特維多","烏拉圭","America/Montevideo",-56.2,-34.9],["亞松森","巴拉圭","America/Asuncion",-57.6,-25.3],["帕拉馬利波","蘇利南","America/Paramaribo",-55.2,5.9]]},
+ {off:-120, name:"大西洋中部", region:"美洲 · 大西洋",
+  cities:[["努克","格陵蘭","America/Nuuk",-51.7,64.2],["南喬治亞島","英國海外領地","Atlantic/South_Georgia",-36.5,-54.3]]},
+ {off:-60, name:"亞速時間", region:"大西洋",
+  cities:[["培亞","維德角","Atlantic/Cape_Verde",-23.5,14.9],["蓬塔德爾加達","亞速群島（葡萄牙）","Atlantic/Azores",-25.7,37.7]]},
+ {off:0, name:"格林威治時間（西歐時間）", region:"歐洲 · 非洲",
+  cities:[["倫敦","英國","Europe/London",-0.1,51.5],["都柏林","愛爾蘭","Europe/Dublin",-6.3,53.3],["里斯本","葡萄牙","Europe/Lisbon",-9.1,38.7],["雷克雅維克","冰島","Atlantic/Reykjavik",-21.9,64.2],["阿克拉","迦納","Africa/Accra",-0.2,5.6]]},
+ {off:60, name:"中歐時間", region:"歐洲 · 非洲",
+  cities:[["巴黎","法國","Europe/Paris",2.4,48.9],["柏林","德國","Europe/Berlin",13.4,52.5],["羅馬","義大利","Europe/Rome",12.5,41.9],["馬德里","西班牙","Europe/Madrid",-3.7,40.4],["阿姆斯特丹","荷蘭","Europe/Amsterdam",4.9,52.4]]},
+ {off:120, name:"東歐時間", region:"歐洲 · 非洲 · 中東",
+  cities:[["開羅","埃及","Africa/Cairo",31.2,30.0],["開普敦","南非","Africa/Johannesburg",18.4,-33.9],["雅典","希臘","Europe/Athens",23.7,38.0],["基輔","烏克蘭","Europe/Kyiv",30.5,50.5],["耶路撒冷","以色列","Asia/Jerusalem",35.2,31.8]]},
+ {off:180, name:"莫斯科時間", region:"歐洲 · 中東 · 非洲",
+  cities:[["伊斯坦堡","土耳其","Europe/Istanbul",29.0,41.0],["莫斯科","俄羅斯","Europe/Moscow",37.6,55.8],["利雅德","沙烏地阿拉伯","Asia/Riyadh",46.7,24.7],["巴格達","伊拉克","Asia/Baghdad",44.4,33.3],["奈洛比","肯亞","Africa/Nairobi",36.8,-1.3]]},
+ {off:210, name:"伊朗時間", region:"亞洲", frac:true,
+  cities:[["德黑蘭","伊朗","Asia/Tehran",51.4,35.7]]},
+ {off:240, name:"海灣時間", region:"中東 · 亞洲",
+  cities:[["杜拜","阿拉伯聯合大公國","Asia/Dubai",55.3,25.2],["馬斯喀特","阿曼","Asia/Muscat",58.6,23.6],["巴庫","亞塞拜然","Asia/Baku",49.9,40.4],["提比里斯","喬治亞","Asia/Tbilisi",44.8,41.7],["葉里溫","亞美尼亞","Asia/Yerevan",44.5,40.2]]},
+ {off:270, name:"阿富汗時間", region:"亞洲", frac:true,
+  cities:[["喀布爾","阿富汗","Asia/Kabul",69.2,34.5]]},
+ {off:300, name:"巴基斯坦時間", region:"亞洲",
+  cities:[["卡拉奇","巴基斯坦","Asia/Karachi",67.0,24.9],["塔什干","烏茲別克","Asia/Tashkent",69.2,41.3],["阿斯塔納","哈薩克","Asia/Almaty",71.4,51.2],["葉卡捷琳堡","俄羅斯","Asia/Yekaterinburg",60.6,56.8],["馬列","馬爾地夫","Indian/Maldives",73.5,4.2]]},
+ {off:330, name:"印度時間", region:"亞洲", frac:true,
+  cities:[["新德里","印度","Asia/Kolkata",77.2,28.6],["可倫坡","斯里蘭卡","Asia/Colombo",79.9,6.9]]},
+ {off:345, name:"尼泊爾時間", region:"亞洲", frac:true,
+  cities:[["加德滿都","尼泊爾","Asia/Kathmandu",85.3,27.7]]},
+ {off:360, name:"孟加拉時間", region:"亞洲",
+  cities:[["達卡","孟加拉","Asia/Dhaka",90.4,23.8],["比什凱克","吉爾吉斯","Asia/Bishkek",74.6,42.9],["鄂木斯克","俄羅斯","Asia/Omsk",73.4,55.0],["廷布","不丹","Asia/Thimphu",89.6,27.5]]},
+ {off:390, name:"緬甸時間", region:"亞洲", frac:true,
+  cities:[["仰光","緬甸","Asia/Yangon",96.2,16.8]]},
+ {off:420, name:"中南半島時間", region:"亞洲",
+  cities:[["雅加達","印尼","Asia/Jakarta",106.8,-6.2],["曼谷","泰國","Asia/Bangkok",100.5,13.8],["河內","越南","Asia/Ho_Chi_Minh",105.9,21.0],["金邊","柬埔寨","Asia/Phnom_Penh",104.9,11.6],["萬象","寮國","Asia/Vientiane",102.6,18.0]]},
+ {off:480, name:"國家標準時間（中原標準時間）", region:"亞洲 · 大洋洲", taiwan:true, hero:"北京",
+  note:"台灣不實施夏令時間，全年都是 UTC+8。",
+  cities:[["台北","台灣","Asia/Taipei",121.6,25.0],["北京","中國","Asia/Shanghai",116.4,39.9],["新加坡","新加坡","Asia/Singapore",103.8,1.4],["吉隆坡","馬來西亞","Asia/Kuala_Lumpur",101.7,3.1],["馬尼拉","菲律賓","Asia/Manila",121.0,14.6]]},
+ {off:540, name:"日本標準時間 · 韓國標準時間", region:"亞洲",
+  cities:[["東京","日本","Asia/Tokyo",139.7,35.7],["首爾","韓國","Asia/Seoul",127.0,37.6],["平壤","北韓","Asia/Pyongyang",125.8,39.0],["雅庫次克","俄羅斯","Asia/Yakutsk",129.7,62.0],["帝力","東帝汶","Asia/Dili",125.6,-8.6]]},
+ {off:570, name:"澳洲中部時間", region:"大洋洲", frac:true,
+  cities:[["阿德雷德","澳洲","Australia/Adelaide",138.6,-34.9]]},
+ {off:600, name:"澳洲東部時間", region:"大洋洲 · 亞洲",
+  cities:[["雪梨","澳洲","Australia/Sydney",151.2,-33.9],["海參崴","俄羅斯","Asia/Vladivostok",131.9,43.1],["莫士比港","巴布亞紐幾內亞","Pacific/Port_Moresby",147.2,-9.5],["阿加尼亞","關島","Pacific/Guam",144.8,13.5]]},
+ {off:660, name:"索羅門群島時間", region:"大洋洲 · 亞洲",
+  cities:[["努美亞","新喀里多尼亞","Pacific/Noumea",166.5,-22.3],["荷尼阿拉","索羅門群島","Pacific/Guadalcanal",160.0,-9.4],["維拉港","萬那杜","Pacific/Efate",168.3,-17.7],["馬加丹","俄羅斯","Asia/Magadan",150.8,59.6],["帕利基爾","密克羅尼西亞","Pacific/Pohnpei",158.2,6.9]]},
+ {off:720, name:"紐西蘭標準時間", region:"大洋洲",
+  cities:[["奧克蘭","紐西蘭","Pacific/Auckland",174.8,-36.9],["蘇瓦","斐濟","Pacific/Fiji",178.4,-18.1],["塔拉瓦","吉里巴斯","Pacific/Tarawa",173.0,1.4],["馬久羅","馬紹爾群島","Pacific/Majuro",171.3,7.1],["富納富提","吐瓦魯","Pacific/Funafuti",179.2,-8.5]]},
+ {off:765, name:"查坦群島時間", region:"大洋洲", frac:true,
+  cities:[["查坦群島","紐西蘭","Pacific/Chatham",-176.5,-44.0]]},
+ {off:780, name:"東加時間 · 薩摩亞時間", region:"大洋洲",
+  note:"薩摩亞與東加位在換日線西側，日期比美洲西岸早一天多。",
+  cities:[["阿庇亞","薩摩亞","Pacific/Apia",-171.8,-13.8],["努瓜婁發","東加","Pacific/Tongatapu",-175.2,-21.1]]},
+ {off:840, name:"萊恩群島時間", region:"大洋洲",
+  note:"吉里巴斯萊恩群島（聖誕島）是全世界最早迎接新的一天的地方，比台灣快 6 小時。",
+  cities:[["聖誕島","吉里巴斯（萊恩群島）","Pacific/Kiritimati",-157.4,1.9]]}
+];
+/* ===== 城市選擇選單：世界30大城市（依人口規模大致排序）=====
+   選單也遵守「同一時區同一個國家最多一次」：同國同區的大城市
+   （例如上海、孟買、大阪）只留一個，空位由下一個不同國家的大城市補上。
+   沒有30大城市的時區，選單會自動補上該時區的代表城市，見 initCityPicker。 */
+var TOP30_CITIES = [
+ {name:"東京",country:"日本",tz:"Asia/Tokyo",lon:139.7,lat:35.7,off:540},
+ {name:"新德里",country:"印度",tz:"Asia/Kolkata",lon:77.2,lat:28.6,off:330},
+ {name:"達卡",country:"孟加拉",tz:"Asia/Dhaka",lon:90.4,lat:23.8,off:360},
+ {name:"聖保羅",country:"巴西",tz:"America/Sao_Paulo",lon:-46.6,lat:-23.6,off:-180},
+ {name:"開羅",country:"埃及",tz:"Africa/Cairo",lon:31.2,lat:30.0,off:120},
+ {name:"墨西哥城",country:"墨西哥",tz:"America/Mexico_City",lon:-99.1,lat:19.4,off:-360},
+ {name:"北京",country:"中國",tz:"Asia/Shanghai",lon:116.4,lat:39.9,off:480},
+ {name:"紐約",country:"美國",tz:"America/New_York",lon:-74.0,lat:40.7,off:-300},
+ {name:"卡拉奇",country:"巴基斯坦",tz:"Asia/Karachi",lon:67.0,lat:24.9,off:300},
+ {name:"伊斯坦堡",country:"土耳其",tz:"Europe/Istanbul",lon:29.0,lat:41.0,off:180},
+ {name:"布宜諾斯艾利斯",country:"阿根廷",tz:"America/Argentina/Buenos_Aires",lon:-58.4,lat:-34.6,off:-180},
+ {name:"拉哥斯",country:"奈及利亞",tz:"Africa/Lagos",lon:3.4,lat:6.5,off:60},
+ {name:"金夏沙",country:"剛果民主共和國",tz:"Africa/Kinshasa",lon:15.3,lat:-4.3,off:60},
+ {name:"馬尼拉",country:"菲律賓",tz:"Asia/Manila",lon:121.0,lat:14.6,off:480},
+ {name:"洛杉磯",country:"美國",tz:"America/Los_Angeles",lon:-118.2,lat:34.1,off:-480},
+ {name:"莫斯科",country:"俄羅斯",tz:"Europe/Moscow",lon:37.6,lat:55.8,off:180},
+ {name:"巴黎",country:"法國",tz:"Europe/Paris",lon:2.4,lat:48.9,off:60},
+ {name:"曼谷",country:"泰國",tz:"Asia/Bangkok",lon:100.5,lat:13.8,off:420},
+ {name:"雅加達",country:"印尼",tz:"Asia/Jakarta",lon:106.8,lat:-6.2,off:420},
+ {name:"首爾",country:"韓國",tz:"Asia/Seoul",lon:127.0,lat:37.6,off:540},
+ {name:"倫敦",country:"英國",tz:"Europe/London",lon:-0.1,lat:51.5,off:0},
+ {name:"利馬",country:"秘魯",tz:"America/Lima",lon:-77.0,lat:-12.0,off:-300},
+ {name:"胡志明市",country:"越南",tz:"Asia/Ho_Chi_Minh",lon:106.7,lat:10.8,off:420},
+ {name:"芝加哥",country:"美國",tz:"America/Chicago",lon:-87.6,lat:41.9,off:-360},
+ {name:"波哥大",country:"哥倫比亞",tz:"America/Bogota",lon:-74.1,lat:4.7,off:-300},
+ {name:"利雅德",country:"沙烏地阿拉伯",tz:"Asia/Riyadh",lon:46.7,lat:24.7,off:180},
+ {name:"聖地牙哥",country:"智利",tz:"America/Santiago",lon:-70.7,lat:-33.4,off:-240},
+ {name:"馬德里",country:"西班牙",tz:"Europe/Madrid",lon:-3.7,lat:40.4,off:60},
+ {name:"柏林",country:"德國",tz:"Europe/Berlin",lon:13.4,lat:52.5,off:60},
+ {name:"雪梨",country:"澳洲",tz:"Australia/Sydney",lon:151.2,lat:-33.9,off:600}
+];
+var WORLD_PATH = "M845,426L837,425L836,423L832,422L831,420L831,418L829,418L829,416L825,414L821,407L828,408L832,404L835,402L836,400L839,399L842,399L842,400L845,400L852,403L852,409L851,412L852,416L850,419L850,421L845,426ZM842,399L836,400L835,402L832,404L827,408L819,406L814,407L808,401L808,388L816,388L816,379L818,382L821,381L821,382L824,384L827,384L829,382L830,385L834,386L836,389L839,390L839,385L836,385L834,382L835,378L834,373L836,370L843,369L844,370L853,375L855,378L853,380L853,384L854,385L852,387L851,390L853,392L841,396L842,399ZM932,269L929,271L929,273L926,275L917,277L915,280L903,283L900,285L896,286L894,285L891,275L891,271L893,269L893,266L907,267L909,268L913,263L917,262L928,260L932,269ZM935,285L938,286L935,287L933,286L935,285ZM1136,294L1136,296L1135,295L1136,294ZM1152,250L1149,252L1147,252L1147,253L1144,256L1142,260L1146,264L1145,265L1155,274L1158,286L1157,285L1156,291L1149,294L1148,293L1148,294L1146,294L1147,295L1146,295L1147,296L1146,297L1145,295L1146,297L1143,296L1145,298L1139,302L1140,296L1138,294L1140,292L1145,293L1143,289L1150,287L1150,282L1149,279L1151,275L1149,273L1150,272L1147,270L1141,261L1136,259L1136,257L1138,258L1140,256L1137,254L1138,253L1136,252L1135,253L1132,252L1132,249L1131,249L1129,246L1130,245L1132,246L1133,245L1136,246L1141,243L1143,244L1147,245L1146,246L1147,248L1152,250ZM465,291L464,292L462,292L465,291ZM480,302L481,303L477,306L479,308L475,309L474,312L477,316L474,319L469,320L469,322L461,319L463,322L464,326L466,327L458,333L457,332L455,333L452,331L451,326L449,325L451,322L449,318L450,311L442,312L439,308L432,308L430,306L430,303L429,300L427,299L429,293L432,289L435,289L432,290L434,293L432,297L433,300L435,299L436,297L434,292L441,290L439,288L440,287L441,290L446,291L447,294L455,293L459,296L465,294L463,293L472,293L468,294L471,297L472,296L473,297L474,296L477,299L475,302L474,302L480,302ZM1387,395L1387,397L1388,396L1389,398L1388,398L1387,399L1387,398L1386,395L1386,395L1387,395ZM1390,400L1391,402L1390,402L1389,401L1389,400L1389,400L1390,400ZM1394,403L1393,403L1393,403L1393,402L1394,403ZM1393,401L1392,401L1393,400L1393,401ZM1394,406L1394,407L1394,407L1393,407L1393,406L1394,406ZM1392,398L1391,398L1392,397L1392,398ZM1393,400L1393,398L1393,400L1393,400ZM1393,397L1393,398L1393,397L1392,396L1392,396L1393,396L1393,397L1393,397ZM1389,399L1388,399L1388,398L1389,399L1389,399ZM1390,393L1390,393L1390,393L1390,393L1390,393ZM1390,392L1390,391L1390,391L1390,391L1390,392ZM1400,417L1399,417L1399,417L1399,417L1399,417L1399,417L1399,417L1400,417ZM1398,414L1398,415L1397,414L1397,414L1397,413L1397,413L1398,414ZM1397,412L1396,411L1396,411L1397,411L1397,412ZM1004,167L1005,167L1001,170L1006,172L1007,170L1009,172L1013,173L1007,175L1002,175L1002,174L1003,173L1002,172L999,173L998,173L997,175L995,175L996,176L994,178L990,178L989,179L993,180L993,183L991,187L986,187L986,184L975,179L970,176L968,172L960,170L960,167L954,165L953,165L954,167L952,166L948,169L948,171L944,171L944,156L954,154L964,158L968,162L980,161L983,164L984,164L984,168L986,168L987,171L992,171L994,174L997,170L1004,167ZM507,471L505,474L500,476L495,476L491,474L489,474L486,471L489,457L493,456L496,460L498,459L505,464L507,467L506,469L507,471ZM1372,315L1372,315L1372,315L1372,315L1372,315L1372,315ZM1273,298L1272,298L1272,298L1272,298L1272,298L1273,298L1273,298L1273,298L1273,298L1273,298ZM1327,307L1327,307L1326,307L1326,307L1326,307L1326,307L1326,306L1326,306L1326,306L1327,306L1327,306L1327,307L1327,307ZM1328,306L1327,306L1327,306L1327,306L1327,306L1328,306L1328,306L1328,306L1328,306ZM1353,309L1353,309L1353,308L1353,308L1353,309ZM1399,313L1398,313L1398,313L1398,313L1399,313L1399,312L1399,312L1399,312L1399,312L1399,312L1399,313ZM1395,307L1395,307L1395,307L1395,307L1395,307L1395,307L1395,307ZM1406,308L1406,308L1407,308L1407,308L1407,308L1407,308L1407,308L1406,308L1406,308L1406,308ZM1404,307L1405,308L1406,308L1405,308L1405,308L1405,308L1405,308L1405,308L1404,308L1404,307L1404,307L1404,307ZM1388,291L1387,291L1387,291L1387,291L1388,291L1388,291L1388,291ZM1303,261L1303,261L1303,261L1303,261L1303,261L1303,261L1303,261ZM1303,271L1303,271L1303,271L1303,271L1303,270L1303,270L1303,271L1303,271ZM1301,279L1301,280L1301,280L1301,279L1301,279L1301,279L1301,279L1301,279ZM1303,264L1303,264L1303,263L1303,263L1303,263L1303,264ZM1303,275L1303,275L1303,275L1303,275L1303,275ZM1303,276L1302,276L1302,276L1302,276L1302,276L1303,276L1303,276ZM1299,283L1299,282L1300,282L1300,282L1299,283ZM37,393L37,393L38,393L37,393ZM455,262L457,262L456,264L451,264L451,262L455,262ZM189,110L189,109L190,110L189,110ZM189,111L188,111L189,110L189,111ZM142,97L142,97L142,96L142,96L143,96L143,96L143,96L142,96L142,97ZM128,96L128,96L127,96L127,96L128,95L128,96L128,96ZM34,81L38,81L45,83L41,84L37,82L33,83L33,81L34,81ZM55,94L57,95L58,96L55,97L50,95L55,94ZM108,105L111,106L108,106L109,107L104,109L105,108L103,107L103,108L101,107L104,105L105,107L105,105L108,105ZM200,112L200,115L198,117L196,115L197,115L196,112L192,114L191,113L194,111L189,108L186,107L185,105L188,106L186,105L187,104L184,104L184,102L183,103L181,102L179,98L178,99L180,103L176,102L176,101L177,100L175,100L175,101L172,100L176,102L174,103L161,98L162,96L163,98L164,97L162,96L158,97L154,96L154,96L143,96L140,95L141,93L139,94L134,93L134,91L129,92L128,92L129,91L127,92L126,93L127,94L125,94L128,94L126,96L122,96L122,97L113,99L112,98L116,97L113,97L115,93L118,92L124,92L120,91L122,90L116,91L111,95L108,95L109,96L103,99L106,100L106,101L103,103L94,107L93,108L86,110L86,112L75,114L74,114L72,115L69,115L69,116L67,117L67,116L73,112L79,113L78,112L79,111L85,109L87,107L90,106L89,105L90,104L91,103L90,102L93,99L87,102L86,101L88,100L85,100L84,102L79,100L71,101L73,100L72,99L73,98L70,95L72,93L69,95L70,96L64,97L59,94L61,92L65,94L66,93L64,93L66,92L60,92L61,92L58,92L55,89L57,89L56,89L58,89L57,88L59,86L61,86L62,85L61,86L61,84L62,83L67,84L71,82L76,81L76,79L74,78L76,77L73,77L69,78L67,77L67,78L55,78L52,75L55,75L48,73L62,70L65,70L64,71L65,72L76,71L72,70L70,69L71,68L74,70L79,70L73,69L73,68L66,68L63,66L53,63L54,62L55,60L66,59L72,55L80,54L81,55L82,54L80,53L81,53L88,53L94,50L98,52L96,53L100,52L103,53L111,53L110,53L112,54L123,54L142,56L147,56L156,57L156,95L164,95L163,96L170,99L170,100L178,97L186,102L193,110L200,112ZM66,116L68,117L60,118L62,116L66,116ZM187,114L185,115L185,114L187,114ZM195,116L195,116L194,116L194,115L195,116ZM192,112L191,112L189,111L190,110L192,112ZM196,114L195,115L194,114L193,115L194,113L195,112L196,114ZM187,108L188,109L187,109L187,110L186,110L184,108L187,108ZM189,116L189,116L189,116L189,116L189,116L189,116L190,116L189,117L189,117L189,117L189,117L189,117L188,117L188,117L188,116L188,116L188,116L187,116L187,115L187,115L186,115L186,115L186,115L187,115L188,115L188,115L188,116L188,116L188,116L189,116ZM134,94L135,94L135,94L136,94L136,94L135,94L135,95L134,95L134,95L134,95L133,95L133,95L133,94L133,94L133,94L134,94L134,94L134,94ZM129,97L129,97L129,97L129,96L129,96L129,96L130,96L130,96L131,95L131,95L131,95L132,95L132,95L132,95L132,95L131,96L131,96L130,96L130,96L130,96L130,96L130,96L130,97L130,97L129,97L129,97L129,97ZM108,108L107,108L107,108L107,108L107,108L107,108L107,107L107,107L108,107L108,107L108,107L108,107L108,108ZM77,115L78,115L77,115L77,115ZM81,115L80,116L80,116L80,116L80,116L79,116L79,116L79,116L79,116L79,116L79,116L79,116L80,115L80,115L80,115L80,115L80,115L81,115L80,115L81,115L81,115L81,115ZM57,120L56,120L56,120L56,120L56,120L56,120L56,120L56,119L56,119L56,119L56,119L56,119L57,119L57,120L57,120L57,120L57,120ZM76,102L75,101L77,101L76,102ZM29,94L30,94L30,94L31,95L31,95L30,95L29,95L28,94L28,94L28,94L28,94L29,94L29,94ZM11,129L9,129L11,128L11,129ZM1438,131L1437,131L1436,130L1435,130L1435,129L1435,129L1436,130L1436,130L1437,130L1437,130L1438,130L1438,131ZM1415,127L1415,127L1414,126L1414,126L1414,126L1414,126L1415,126L1415,126L1415,126L1415,127ZM180,107L182,109L181,111L178,107L177,108L178,106L180,107ZM181,103L183,103L185,105L183,104L184,107L182,108L180,103L181,103ZM177,103L178,104L180,104L179,105L180,106L178,105L176,106L174,104L177,103ZM186,111L191,114L189,114L192,115L192,117L188,115L188,114L185,113L187,112L185,112L186,111ZM184,109L185,109L183,112L184,110L183,109L184,109ZM110,103L112,103L112,103L106,104L110,103ZM48,123L44,125L47,122L49,122L48,123ZM54,120L55,120L54,121L55,121L49,123L53,121L52,120L54,120ZM26,127L27,128L28,128L28,128L28,128L27,128L27,128L27,128L26,128L25,128L25,128L24,128L24,128L24,128L24,128L24,127L25,128L25,128L25,127L26,127ZM21,128L19,128L24,127L21,128ZM14,129L14,129L12,130L14,129ZM8,129L7,128L9,129L8,129ZM1430,128L1429,129L1429,128L1429,128L1430,128L1430,128L1430,128L1430,128L1431,128L1431,128L1431,128L1430,128L1430,128L1430,128ZM1411,124L1414,125L1412,125L1410,124L1411,124ZM98,260L96,260L96,257L97,255L101,258L98,260ZM91,251L92,251L92,251L92,251L93,251L93,251L93,252L93,252L92,252L91,252L91,251L91,251L91,251L91,251ZM94,252L96,253L94,254L93,252L94,252ZM89,250L89,251L88,251L87,250L88,249L89,250ZM83,248L81,248L83,247L83,248ZM421,156L434,156L435,155L437,155L443,146L449,148L449,153L450,154L450,155L452,157L448,158L446,158L446,159L445,158L443,160L439,161L437,165L438,166L436,167L438,169L440,169L440,168L440,169L435,170L434,169L434,170L428,171L424,173L424,171L423,174L424,174L424,177L421,180L418,178L420,176L418,177L420,182L416,187L417,184L417,183L415,182L416,181L415,181L417,178L414,179L414,183L413,182L415,184L411,182L412,180L411,182L411,183L415,184L414,185L412,183L415,186L414,187L413,186L414,188L411,187L416,188L418,193L416,189L417,192L415,191L414,192L413,191L413,192L416,192L416,193L417,193L415,195L412,194L414,195L412,196L414,197L410,197L408,200L408,199L408,200L405,201L400,205L397,206L398,207L397,206L397,207L394,211L395,217L398,222L398,224L398,222L397,223L397,221L397,222L400,229L399,233L398,235L396,235L396,235L393,232L393,229L392,230L392,228L391,229L389,226L390,225L389,225L389,220L385,216L383,216L379,217L378,215L375,214L371,215L372,214L368,215L369,215L368,213L367,215L359,215L359,216L362,216L361,218L364,219L362,220L359,218L359,220L355,219L355,218L352,217L351,218L345,217L345,216L344,217L341,218L342,218L340,217L340,219L339,220L335,222L336,221L333,221L334,222L331,223L330,227L329,226L331,232L331,233L324,230L322,226L314,217L311,217L307,220L302,218L300,214L294,209L287,209L287,211L276,211L261,206L261,205L251,206L250,203L246,200L237,198L237,196L232,191L233,189L230,186L230,185L232,186L231,184L234,184L230,183L230,185L228,184L228,183L225,180L225,177L223,175L224,170L222,165L223,161L224,151L227,151L224,151L224,149L224,149L225,148L223,148L221,142L229,143L229,144L227,146L230,144L230,147L228,147L229,148L231,147L231,144L229,140L339,140L339,139L341,139L342,141L348,142L354,144L362,144L366,143L380,148L382,150L383,150L384,152L386,152L386,153L390,155L391,162L390,166L387,167L389,169L404,165L403,162L405,162L413,161L415,159L421,156ZM430,172L430,172L430,172L430,172L430,172L431,172L431,172L431,172L432,172L432,172L432,172L431,172L430,172L430,173L429,173L429,173L427,173L427,173L427,173L426,174L425,174L424,174L425,174L425,173L425,173L424,173L424,174L424,174L424,173L424,173L424,173L424,173L425,173L425,173L425,173L425,172L426,172L426,172L426,172L426,172L426,172L427,172L427,172L427,172L428,172L428,172L429,172L429,172L430,172L431,171L431,171L430,172L430,172ZM418,195L417,195L417,195L418,195L418,194L418,194L418,193L418,193L418,193L418,194L418,194L418,195L418,195ZM398,235L398,236L398,236L398,236L398,235L398,235L399,235L399,235L399,235L399,235L398,235ZM333,223L333,223L333,223L333,223L334,223L334,223L334,222L334,222L334,223L334,223L333,223ZM331,227L330,227L330,227L331,226L331,225L332,225L331,226L331,227ZM331,231L331,232L331,231L330,229L330,228L330,227L331,229L331,231L331,231ZM240,200L241,200L242,200L242,200L242,200L241,200L240,200L240,200L240,200L240,200ZM230,143L230,144L230,144L231,144L231,144L230,144L230,144L230,144L230,144L230,144L230,144L230,144L230,144L230,143L230,143L229,143L229,143L229,143L229,143L229,143L229,143L229,142L230,142L230,143L230,143L230,143L229,143L229,143L230,143L230,143L230,143ZM419,184L418,185L419,184L419,183L420,183L419,183L419,184L419,184ZM399,227L399,227L399,226L398,225L398,225L398,225L399,225L399,227ZM380,217L380,218L380,217L380,217L380,217L380,217L381,217L381,217L380,217ZM572,552L575,553L577,555L576,555L568,552L572,552ZM485,541L487,542L488,542L489,543L482,545L482,544L485,541ZM479,542L483,542L478,545L476,544L479,543L478,543L479,543L478,541L479,542ZM702,119L701,120L702,118L702,119ZM709,130L706,130L699,128L703,127L704,124L701,125L703,123L709,123L708,122L709,119L707,119L706,118L708,116L699,117L701,114L701,111L698,112L697,115L699,109L697,110L695,109L697,109L697,105L699,104L698,104L700,103L700,102L708,101L703,106L713,106L710,109L707,111L709,111L705,112L711,112L713,114L715,117L720,120L720,122L717,121L721,123L720,124L724,124L727,125L726,128L722,130L726,131L724,132L708,133L705,135L703,134L698,136L703,131L707,131L709,130ZM703,123L703,123L702,122L703,123ZM715,94L716,94L715,96L715,95L713,95L715,94ZM708,100L708,100L708,100L708,100L709,100L709,100L709,100L709,100L709,100L708,100L707,100L707,100L707,100L707,100L707,100L707,100L707,100L707,100L707,100L707,100L707,100L707,99L707,99L707,99L708,100L708,100L708,100L708,100ZM697,111L695,111L695,110L697,111ZM695,112L696,113L694,113L695,112ZM695,103L692,105L693,104L692,103L695,103ZM695,106L697,107L696,108L693,106L695,105L695,106ZM691,105L692,105L691,106L691,106L690,106L690,106L690,105L690,105L690,105L690,105L691,105L691,105L691,105ZM695,120L693,120L692,118L690,119L687,118L691,116L695,115L697,117L696,117L698,118L695,120ZM716,133L715,133L715,134L715,134L715,134L715,134L714,133L714,133L714,133L714,133L715,133L715,133L716,133ZM945,233L946,236L944,237L944,236L943,237L943,239L944,239L944,240L942,240L942,241L941,244L940,246L930,244L926,239L926,239L927,239L927,240L928,240L929,240L931,239L936,240L938,239L939,237L944,233L944,232L945,232L945,233L945,233ZM945,235L945,235L945,235L945,235ZM933,239L933,239L934,238L933,239ZM930,239L930,239L930,239L930,239L931,238L931,239L930,239ZM936,239L935,239L935,239L936,239ZM938,238L938,238L938,238L937,238L937,238L938,238L938,238L938,238L938,238ZM873,148L863,150L860,152L861,150L859,151L860,153L855,151L847,151L848,150L846,150L850,150L848,149L847,147L847,149L843,150L841,153L839,153L839,155L835,155L833,154L836,152L836,150L841,150L837,146L837,144L830,142L820,145L818,144L812,144L809,142L810,140L811,140L811,138L816,134L814,130L817,129L824,128L831,130L836,129L842,131L844,128L855,127L858,129L856,129L857,131L861,132L862,135L866,135L870,134L872,136L880,138L880,139L879,140L880,141L879,142L880,143L879,144L873,146L873,148ZM848,151L849,151L848,151L847,151L846,151L846,151L846,151L846,151L847,151L848,151ZM856,340L843,340L840,342L838,342L840,333L845,328L843,326L844,321L847,321L849,322L852,320L854,321L856,319L858,321L860,329L856,335L856,340ZM944,171L948,171L948,169L952,166L954,167L953,165L954,165L960,167L960,170L968,172L970,176L975,179L986,184L986,187L983,186L982,187L979,187L978,191L973,193L972,194L969,195L965,194L964,189L961,189L957,186L953,185L949,183L942,184L939,186L936,187L935,180L933,179L933,178L934,178L934,176L932,176L932,177L931,174L932,172L935,173L938,173L939,172L935,168L932,168L931,171L930,169L936,167L942,171L944,171ZM886,170L891,170L895,172L895,175L899,177L898,177L896,178L898,183L897,184L899,187L897,188L896,187L891,187L877,189L867,189L867,191L865,193L863,191L865,189L864,188L862,190L859,189L855,191L851,192L845,189L843,189L842,191L839,191L836,189L830,189L833,188L829,188L830,187L828,185L829,184L825,183L826,181L827,183L829,182L827,181L828,180L827,179L828,178L824,178L825,176L827,174L836,174L835,174L836,173L839,173L836,172L837,171L845,172L853,168L860,168L861,169L864,169L866,171L874,172L881,172L886,170ZM832,168L833,170L836,171L836,172L830,172L825,176L827,173L824,173L826,170L825,169L829,168L832,168ZM766,203L766,206L761,209L761,213L758,215L756,208L753,206L750,201L753,197L753,190L754,188L759,187L761,187L762,189L764,188L762,191L764,195L760,200L766,203ZM477,291L477,291L477,291L477,291L478,291L478,291L478,291L477,291ZM476,295L472,296L474,295L474,294L473,293L476,293L476,293L476,293L476,295ZM19,421L20,421L19,421L19,420L19,421ZM24,411L24,411L24,410L24,411ZM20,421L20,422L20,422L20,421L20,421L20,421ZM724,292L723,294L725,296L726,300L726,308L727,311L725,312L722,309L722,298L721,298L722,295L720,293L720,292L724,292ZM1223,369L1222,369L1222,369L1223,369ZM1220,374L1220,373L1220,373L1221,372L1220,372L1220,372L1221,371L1223,370L1226,370L1228,369L1229,370L1228,371L1222,373L1220,374ZM1216,373L1218,373L1217,374L1216,373ZM1114,304L1114,305L1113,305L1113,305L1113,305L1113,304L1113,303L1113,303L1113,304L1114,304L1114,304L1114,304ZM1120,255L1122,255L1122,258L1125,258L1124,266L1128,263L1131,265L1133,262L1136,263L1139,267L1139,270L1143,273L1142,278L1140,279L1139,278L1133,279L1129,282L1132,289L1127,285L1124,285L1124,282L1120,283L1120,287L1117,295L1117,297L1117,299L1119,299L1122,307L1126,309L1128,311L1127,313L1124,313L1124,311L1121,309L1120,310L1118,307L1113,302L1115,293L1118,289L1117,281L1113,276L1116,271L1115,271L1109,262L1111,262L1112,257L1116,257L1118,255L1120,255ZM878,361L878,362L877,361L877,359L878,361ZM879,356L879,358L879,356L879,356ZM852,374L844,370L838,361L838,354L840,353L843,349L842,347L844,345L842,340L856,340L871,348L870,350L877,355L875,360L878,364L877,370L879,376L882,378L880,379L874,382L872,381L869,383L860,382L857,375L852,374ZM991,187L993,183L993,180L989,179L990,178L994,178L996,176L995,175L997,175L997,173L999,173L1002,172L1003,173L1001,174L1004,175L1002,176L998,176L997,178L1003,178L1006,178L1009,179L1015,178L1015,182L1019,182L1020,186L1015,187L1014,186L1007,189L1006,187L1006,184L1004,182L1001,184L1001,186L998,186L997,188L996,187L992,188L991,187ZM864,192L867,191L867,189L877,189L883,188L889,187L889,188L885,190L884,198L867,207L863,205L864,201L866,199L866,197L864,197L864,192ZM758,146L758,148L762,148L762,150L760,150L761,151L757,150L756,153L754,150L751,152L748,152L747,150L744,151L748,146L754,145L758,146ZM796,105L795,105L796,106L793,108L793,106L796,105ZM786,111L786,110L788,107L786,111ZM766,100L767,100L767,98L770,96L769,92L772,91L769,89L769,87L768,83L771,80L777,79L776,78L775,78L778,75L778,71L782,71L782,70L786,68L785,66L789,64L792,64L793,62L800,63L801,61L800,60L804,60L815,64L814,66L815,66L815,67L816,69L815,71L817,73L810,73L806,75L806,75L805,77L806,78L803,81L794,83L794,84L792,85L792,86L790,86L791,87L790,89L789,90L789,93L792,94L796,97L792,99L794,98L793,100L785,101L788,102L787,102L786,108L784,111L779,111L777,113L777,114L772,114L772,113L770,111L771,111L771,110L772,110L765,103L765,100L766,100ZM848,440L848,445L844,444L843,442L844,440L846,439L848,440ZM503,315L502,318L504,322L502,326L496,326L496,329L493,328L491,322L489,322L488,320L488,316L491,316L492,312L496,313L497,312L503,312L504,313L503,315ZM856,319L854,321L852,320L849,322L847,321L845,321L843,322L838,317L833,319L830,316L829,313L826,312L825,309L821,306L819,303L817,303L817,301L818,300L820,295L823,294L827,298L832,298L832,299L835,299L840,295L843,297L845,297L850,292L848,288L853,287L853,293L856,295L856,301L856,302L853,302L852,304L856,306L859,309L861,314L856,319ZM856,298L855,298L856,295L853,293L853,287L851,287L851,288L848,288L850,292L845,297L843,297L840,295L835,299L832,299L832,298L827,298L823,294L820,295L818,300L817,301L814,301L815,297L811,292L809,285L807,285L812,274L816,273L816,256L820,256L820,248L845,248L846,247L846,248L867,248L869,252L870,261L874,264L870,268L868,268L866,275L866,279L865,285L863,286L860,289L860,293L857,293L856,298ZM1040,297L1040,298L1039,297L1039,297L1039,297L1039,297L1040,297L1040,297L1040,297ZM1039,300L1040,300L1039,300L1039,300L1039,300L1039,300L1039,300ZM1040,297L1041,297L1043,299L1045,302L1045,302L1046,303L1047,307L1047,308L1047,310L1043,312L1041,312L1040,311L1039,309L1039,303L1039,303L1039,304L1040,300L1040,299L1040,298L1042,298L1040,297L1040,297ZM733,177L734,177L732,179L729,178L733,177ZM737,177L737,177L736,176L735,176L735,176L735,176L735,176L736,176L737,176L737,176L737,176L737,177ZM726,180L725,180L725,180L726,180L726,180ZM713,162L714,164L720,165L723,165L726,166L733,166L733,168L723,173L724,173L719,178L721,181L718,183L717,185L713,186L712,189L703,189L697,192L694,189L695,188L693,187L690,187L690,185L692,183L691,182L692,180L690,177L692,177L692,172L695,170L694,168L687,169L687,167L685,168L685,167L683,163L689,161L713,162ZM655,222L653,224L652,223L656,222L655,222ZM665,220L665,221L665,221L665,220L665,220L665,220L666,219L666,219L666,219L666,219L666,219L666,220L666,220L665,220ZM663,223L662,224L665,221L664,223L663,223ZM658,223L658,225L657,224L658,223ZM649,222L649,222L648,222L648,221L648,221L649,221L649,221L649,221L649,221L649,222L649,222L649,222ZM1227,185L1228,183L1232,183L1233,182L1238,188L1238,192L1237,195L1234,196L1234,197L1231,196L1229,198L1229,197L1226,199L1225,197L1226,197L1225,195L1227,193L1226,189L1225,189L1228,188L1227,185ZM1225,203L1225,202L1228,202L1225,203ZM837,425L845,426L848,434L848,440L845,439L843,443L847,445L848,445L848,443L852,443L850,450L845,454L841,460L831,468L826,471L823,471L822,472L810,472L800,475L795,473L795,472L794,473L794,471L791,467L793,466L793,463L786,450L788,449L789,449L790,451L797,452L800,450L800,435L803,440L803,443L807,443L810,441L812,437L819,439L822,439L824,435L827,433L828,430L837,425ZM835,456L838,453L835,450L831,452L828,455L831,458L835,456ZM886,343L884,339L884,325L888,319L891,319L894,317L900,316L912,304L916,298L916,291L923,288L925,289L924,294L926,294L924,295L923,298L912,318L904,326L894,334L886,343ZM916,291L916,298L912,304L908,304L896,300L891,294L893,290L898,294L903,293L906,293L910,291L916,291ZM1359,370L1359,370L1358,370L1358,370L1358,370L1358,370L1359,370L1359,370L1359,370ZM1388,383L1387,383L1387,383L1387,382L1387,382L1387,382L1388,383L1388,383ZM1385,379L1384,379L1383,379L1384,379L1385,379L1385,379ZM1362,383L1362,383L1360,382L1362,383ZM1366,375L1366,375L1366,375L1365,373L1366,375ZM1357,372L1356,372L1357,372L1357,372L1357,372ZM1361,372L1362,373L1360,372L1361,372ZM1351,369L1352,370L1351,370L1350,370L1350,369L1349,369L1349,369L1350,368L1350,368L1351,369L1351,369ZM1353,371L1353,371L1353,371L1353,371L1353,371L1353,371L1353,371ZM1352,371L1352,371L1352,370L1352,370L1352,371ZM1350,371L1349,370L1350,370L1350,371ZM1347,368L1346,367L1346,366L1347,367L1347,368ZM1346,369L1346,369L1346,368L1346,368L1346,368L1346,368L1346,368L1346,369ZM1349,368L1348,368L1348,368L1348,367L1349,368L1349,368ZM1343,364L1343,364L1343,364L1343,364ZM1351,371L1351,371L1350,371L1350,371L1350,371L1350,371L1350,371L1350,371L1351,371ZM1359,373L1360,374L1361,374L1363,374L1363,375L1363,376L1359,375L1358,374L1359,373L1359,373ZM1360,370L1356,368L1354,366L1355,366L1356,368L1358,368L1359,369L1359,370L1360,370ZM1350,365L1350,366L1348,365L1346,363L1348,364L1349,365L1350,365ZM1363,369L1364,370L1364,371L1365,372L1365,374L1363,372L1363,370L1363,370L1362,369L1363,369ZM1367,378L1368,378L1369,379L1368,379L1366,378L1366,377L1365,377L1365,377L1367,378ZM810,140L808,142L802,142L795,145L791,145L787,142L789,141L798,138L799,139L805,138L810,140ZM786,150L783,151L781,154L778,153L774,154L775,154L774,151L775,150L778,150L784,149L786,150ZM1136,331L1135,331L1135,331L1135,330L1136,331ZM679,302L674,308L669,305L667,302L668,301L667,302L668,300L667,300L670,296L675,296L677,299L678,301L677,303L679,302ZM670,306L670,306L670,306L668,306L669,306L670,305L670,306L670,306L670,306L670,306ZM805,157L811,158L809,161L812,163L810,165L810,167L806,167L807,165L803,163L801,165L797,162L798,161L797,160L798,160L796,159L797,156L796,156L798,155L795,153L801,151L806,155L805,157ZM671,277L672,281L674,283L674,286L671,287L665,285L653,287L654,286L653,285L653,283L657,283L659,282L663,283L665,282L660,281L654,282L654,280L650,277L653,275L655,270L660,269L666,271L671,277ZM868,234L868,234L867,234L867,234L867,234L866,234L866,233L866,233L866,233L866,234L867,234L868,234L868,234L868,234ZM888,269L888,269L888,269L888,269L888,269L889,269L889,270L889,270L889,270L888,270L888,269L888,269L888,269L888,269L887,269L887,269L887,269L887,268L888,268L887,268L888,268L888,268L888,269L888,269L888,269L888,269ZM928,260L916,262L913,263L909,268L907,267L894,266L891,271L883,257L877,252L876,246L874,241L870,239L869,235L861,224L858,224L860,219L864,219L867,217L870,216L872,214L868,210L877,208L881,208L888,212L899,219L910,220L911,222L914,222L915,225L921,229L920,232L923,237L926,238L925,239L930,244L941,245L943,248L940,256L928,260ZM747,336L746,335L747,334L747,336ZM31,390L31,391L31,391L30,391L29,390L31,390ZM34,392L32,392L32,391L34,392L34,392ZM476,281L476,281L476,281L476,280L476,281ZM838,342L840,342L842,340L843,345L840,345L839,347L836,347L837,343L838,342ZM1269,116L1268,116L1268,116L1268,116L1267,116L1267,116L1267,116L1268,116L1268,116L1269,116L1269,116ZM1201,44L1200,44L1199,44L1199,44L1199,43L1200,43L1200,43L1201,44L1201,44ZM1145,23L1145,23L1144,23L1144,23L1145,23L1146,23L1147,23L1147,23L1147,23L1147,23L1147,23L1146,23L1146,23L1145,23ZM1150,27L1149,27L1149,27L1149,27L1150,27L1150,27L1151,27L1151,27L1151,27L1150,27ZM1121,18L1120,18L1120,17L1120,17L1120,17L1121,17L1121,17L1121,18ZM1027,42L1027,42L1025,42L1024,42L1025,42L1025,42L1027,42ZM1051,40L1050,40L1050,40L1050,40L1049,39L1050,39L1050,39L1050,39L1051,40L1051,40ZM1059,38L1059,38L1058,38L1058,38L1058,38L1059,38L1059,38L1059,38ZM1067,36L1067,36L1068,36L1068,36L1068,36L1068,37L1068,37L1067,37L1066,37L1065,36L1065,36L1066,36L1066,36L1067,36ZM957,11L956,11L955,11L954,11L955,11L956,10L956,10L957,11L957,11L957,11ZM1,60L19,65L19,67L21,67L20,70L22,71L24,70L24,71L25,70L23,69L24,68L22,68L25,67L27,68L27,69L30,68L28,68L33,68L41,72L37,74L34,73L35,74L29,73L31,74L29,75L31,76L28,77L30,78L28,78L27,79L27,78L25,79L18,77L16,74L6,74L4,72L6,70L1,71L1,72L3,74L0,76L0,60L1,60ZM1243,167L1242,165L1244,164L1245,162L1244,157L1247,155L1252,155L1255,151L1257,147L1259,145L1259,143L1253,144L1250,145L1244,145L1242,141L1238,138L1230,137L1230,135L1224,125L1214,122L1204,123L1200,125L1203,126L1203,128L1200,130L1197,134L1197,136L1191,138L1177,135L1171,138L1163,139L1154,139L1152,137L1152,136L1147,135L1142,134L1133,135L1129,134L1128,131L1116,128L1111,132L1113,135L1109,137L1098,136L1097,134L1089,133L1070,140L1067,138L1067,137L1065,138L1061,138L1060,136L1053,132L1046,133L1043,131L1040,133L1031,123L1026,120L1027,118L1017,122L1014,122L1013,121L1015,120L1010,120L1009,119L1004,119L1005,118L1003,115L996,114L993,116L982,118L980,119L965,120L964,122L966,122L965,123L968,124L964,124L963,125L964,127L960,128L966,131L966,133L964,133L960,133L958,134L951,132L950,132L946,132L943,134L939,132L938,134L933,130L929,129L925,130L923,129L915,134L915,136L913,137L910,135L908,137L908,139L907,142L909,145L913,145L916,149L914,150L917,151L915,152L910,153L907,158L909,160L910,162L911,160L910,164L914,169L911,171L910,171L903,167L903,166L899,165L895,166L891,163L880,162L875,159L867,155L868,155L867,154L871,154L872,152L874,152L871,149L877,148L877,147L873,148L873,147L875,145L879,144L880,143L879,142L880,141L879,140L880,139L880,138L872,136L870,134L866,135L862,135L861,132L857,131L856,129L858,129L855,127L847,128L845,124L851,122L847,121L847,120L843,117L844,114L833,112L831,109L831,107L829,106L831,105L830,101L833,99L832,97L841,96L835,94L834,93L831,94L845,86L846,84L840,81L842,80L840,78L840,77L838,76L839,75L838,75L839,74L840,73L836,68L840,65L835,63L834,62L835,61L834,60L841,57L843,58L843,57L846,57L848,56L852,57L849,57L850,58L854,58L853,60L855,59L863,59L884,65L885,67L885,69L880,71L875,72L858,70L848,67L855,70L853,71L859,72L858,74L860,78L870,81L872,80L866,77L868,75L879,78L882,77L879,74L889,70L896,72L898,68L895,67L897,63L893,61L904,62L907,65L902,65L900,66L906,69L911,68L911,66L915,65L915,64L928,62L930,63L931,62L929,62L935,60L938,60L935,60L936,62L933,63L939,63L942,62L949,62L956,60L957,61L956,62L959,63L960,61L964,60L961,58L964,57L977,58L994,63L997,60L994,60L990,58L988,58L989,53L987,53L987,52L987,52L993,49L998,44L1006,44L1011,45L1010,48L1007,50L1011,52L1010,55L1010,60L1014,62L1013,63L1012,65L1005,68L1006,69L1003,70L1002,70L1003,69L996,69L1000,70L1008,71L1015,68L1019,65L1018,62L1018,61L1020,61L1026,60L1029,62L1029,65L1036,66L1030,65L1031,63L1032,63L1031,60L1024,59L1015,59L1014,57L1017,54L1012,50L1020,47L1020,46L1019,45L1022,46L1023,47L1021,48L1022,49L1021,50L1023,51L1036,52L1026,50L1024,48L1033,48L1030,47L1034,46L1038,46L1047,49L1052,49L1049,51L1049,54L1049,54L1050,52L1052,52L1051,55L1052,56L1055,54L1053,52L1054,49L1043,46L1043,44L1042,43L1042,42L1068,40L1063,42L1067,44L1064,42L1070,41L1064,39L1069,39L1063,37L1070,36L1068,35L1096,32L1092,32L1093,32L1102,31L1104,32L1103,32L1106,32L1115,31L1119,32L1118,33L1119,31L1115,30L1126,30L1124,30L1124,28L1136,25L1144,26L1137,28L1150,28L1146,30L1164,29L1170,30L1171,32L1173,31L1175,32L1174,34L1170,33L1175,34L1172,36L1149,42L1141,45L1163,41L1159,41L1161,40L1166,40L1165,40L1166,41L1169,41L1172,40L1174,41L1173,42L1174,43L1173,45L1175,45L1173,45L1176,43L1174,42L1176,42L1194,42L1196,42L1194,42L1194,43L1199,44L1210,44L1214,43L1214,41L1218,41L1236,44L1234,44L1237,45L1234,46L1237,46L1237,48L1231,46L1236,49L1237,48L1238,49L1235,49L1239,52L1244,53L1246,52L1251,48L1255,50L1264,50L1272,51L1273,51L1272,50L1273,50L1280,50L1277,48L1281,47L1277,47L1284,46L1283,44L1305,46L1298,47L1307,47L1304,48L1305,47L1303,47L1303,48L1300,48L1301,49L1309,47L1318,47L1320,48L1316,49L1322,50L1320,51L1326,51L1328,52L1327,52L1330,53L1344,52L1355,52L1360,54L1359,57L1364,58L1365,60L1363,62L1366,60L1366,58L1373,57L1387,58L1391,57L1393,59L1398,61L1402,61L1404,59L1401,57L1402,56L1424,56L1435,58L1440,60L1440,76L1434,78L1428,76L1425,76L1428,76L1428,77L1424,76L1418,77L1430,77L1431,79L1434,79L1435,81L1434,82L1438,83L1438,85L1436,87L1428,85L1429,86L1411,90L1402,94L1401,96L1397,94L1389,94L1385,97L1385,94L1380,97L1375,96L1368,104L1370,105L1371,104L1373,105L1371,107L1373,111L1371,112L1371,111L1372,110L1371,110L1368,112L1367,114L1368,117L1360,119L1359,121L1360,123L1354,124L1354,126L1352,129L1347,132L1342,115L1344,109L1347,107L1347,105L1353,104L1368,94L1375,92L1374,92L1376,91L1375,90L1377,87L1382,86L1378,85L1373,86L1372,90L1370,89L1361,93L1362,92L1359,92L1361,88L1348,89L1337,97L1337,98L1340,98L1341,99L1325,100L1324,100L1329,99L1318,97L1316,97L1317,98L1315,98L1316,99L1315,99L1293,99L1284,102L1282,105L1261,117L1267,118L1267,121L1271,119L1269,120L1271,120L1269,122L1274,120L1273,122L1274,122L1275,119L1279,119L1285,123L1285,124L1283,124L1285,125L1285,126L1286,127L1282,133L1282,136L1280,142L1261,162L1253,165L1249,164L1249,163L1247,164L1248,163L1245,165L1243,165L1243,167ZM910,13L915,13L900,14L910,13ZM921,12L927,13L915,15L916,15L907,15L916,14L917,13L921,12ZM991,31L965,35L959,38L954,38L954,39L951,40L951,41L949,41L950,41L947,43L937,43L935,41L945,38L942,37L946,36L944,35L946,36L965,31L978,30L991,28L996,29L991,31ZM941,43L946,43L942,46L941,48L946,52L951,53L946,54L935,53L934,53L934,52L937,51L934,50L928,50L926,49L926,48L930,47L932,45L930,45L933,44L933,43L941,43ZM1106,12L1111,13L1108,14L1110,15L1109,15L1095,16L1086,15L1091,14L1093,13L1090,13L1093,12L1103,11L1106,12ZM1111,15L1112,16L1111,17L1114,16L1120,17L1119,19L1116,19L1120,20L1118,21L1100,20L1092,18L1100,16L1111,15ZM1132,19L1130,21L1135,19L1141,21L1141,22L1117,24L1126,19L1132,19ZM1280,33L1283,33L1286,31L1301,34L1296,36L1291,35L1292,33L1289,33L1288,33L1289,34L1293,36L1279,36L1276,37L1268,35L1269,35L1269,33L1275,31L1280,33ZM1307,35L1323,35L1319,37L1313,37L1305,35L1306,34L1307,35ZM1435,53L1435,52L1440,50L1440,52L1435,53ZM1291,118L1293,124L1293,128L1299,141L1296,139L1292,139L1290,145L1294,151L1294,152L1293,150L1290,149L1288,152L1287,150L1289,144L1287,141L1289,131L1287,129L1287,127L1287,123L1290,122L1291,120L1289,119L1291,118ZM4,50L10,51L0,52L0,50L4,50ZM932,51L933,51L932,52L929,51L932,51ZM1392,118L1392,118L1391,117L1390,117L1390,117L1390,117L1390,117L1391,117L1392,117L1392,118ZM1366,60L1364,58L1366,57L1366,60ZM1317,29L1314,29L1314,29L1315,29L1318,29L1317,29L1317,29L1317,29ZM1272,50L1271,50L1270,50L1270,50L1270,50L1270,50L1269,50L1269,50L1268,50L1268,50L1268,50L1269,50L1269,50L1269,50L1271,50L1271,50L1272,50L1272,50ZM1151,23L1150,24L1150,24L1149,24L1148,24L1146,23L1146,23L1150,23L1150,23L1151,23ZM1170,30L1171,30L1171,30L1170,30L1170,30L1170,30L1170,30L1170,30L1169,30L1169,30L1168,30L1168,29L1168,29L1169,30L1170,29L1170,30ZM1106,31L1106,31L1106,31L1106,31L1105,31L1105,31L1105,32L1104,31L1103,31L1103,31L1101,31L1101,31L1102,31L1102,31L1103,31L1105,31L1105,31L1106,31ZM1105,28L1105,28L1105,28L1104,28L1103,28L1103,28L1103,28L1101,28L1101,28L1102,28L1103,28L1106,27L1106,27L1106,27L1106,28L1105,28ZM1078,27L1077,27L1077,27L1077,27L1077,27L1077,27L1078,27L1079,27L1079,27L1078,27ZM1019,45L1016,44L1020,44L1019,45ZM1022,42L1021,42L1022,42L1022,42L1024,42L1024,42L1024,42L1024,42L1023,42L1022,42ZM1054,40L1054,40L1054,40L1054,40L1053,40L1051,40L1052,39L1053,39L1054,40L1054,40L1054,40ZM1000,70L998,69L1000,69L1000,70ZM920,16L920,16L918,15L918,15L920,15L921,15L921,15L921,15L920,16L920,16ZM926,16L926,16L926,16L924,16L922,16L920,16L922,16L923,16L924,16L925,16L925,16L925,16L925,16L926,16ZM923,12L922,12L922,12L922,12L922,12L921,12L922,11L922,11L922,11L922,11L923,11L924,11L924,12L923,12L923,12ZM942,15L941,15L940,15L940,15L940,15L941,15L941,15L942,15L942,15ZM938,14L937,14L935,14L935,14L936,14L936,14L935,14L936,14L937,14L937,14L938,14L938,14L938,14ZM959,16L957,16L957,16L957,16L956,16L956,16L956,16L956,16L958,16L959,16L960,16L959,16ZM954,12L956,13L955,13L949,12L954,12ZM921,59L916,61L913,60L916,58L921,59ZM973,13L970,13L977,11L982,12L973,13ZM952,16L949,15L948,14L957,15L952,16ZM969,13L964,14L957,14L959,13L969,13ZM965,12L963,12L961,12L960,12L960,12L961,12L962,12L966,12L966,12L966,12L965,12ZM934,15L929,15L933,14L935,15L934,15ZM948,15L948,16L943,16L948,15ZM951,10L954,10L950,11L942,11L951,10ZM939,12L951,13L939,13L936,13L939,12ZM975,10L974,10L972,10L970,9L970,9L970,9L968,9L969,9L971,9L975,9L975,9L975,9L975,10ZM953,9L952,9L952,9L952,9L952,9L952,9L953,9L957,9L958,9L957,9L957,9L953,9ZM1091,17L1084,16L1095,16L1091,17ZM1086,11L1085,12L1080,12L1080,11L1080,11L1080,11L1084,11L1086,11L1086,11ZM1284,40L1282,40L1280,39L1284,39L1284,40ZM1289,40L1293,42L1294,43L1279,42L1289,40ZM1264,34L1262,34L1263,33L1265,34L1264,34ZM1265,40L1264,40L1264,40L1263,40L1263,40L1262,39L1262,39L1262,39L1263,39L1264,40L1265,40L1265,40ZM1272,116L1273,116L1271,117L1269,117L1270,115L1272,116ZM1397,58L1391,57L1397,56L1397,58ZM1375,102L1374,102L1375,100L1378,99L1378,100L1375,102ZM1387,117L1383,115L1385,115L1387,117ZM1339,139L1338,138L1339,137L1339,139ZM1344,135L1342,136L1341,135L1344,133L1344,135ZM1328,148L1327,149L1327,149L1327,149L1327,149L1327,149L1328,148L1329,148L1329,147L1329,147L1328,148ZM1319,153L1318,154L1318,154L1319,153L1319,152L1320,152L1321,151L1321,151L1322,151L1321,152L1321,152L1320,153L1320,153L1320,153L1319,153ZM1314,155L1308,158L1312,154L1315,154L1314,155ZM1305,158L1306,159L1302,161L1305,158ZM1174,38L1171,40L1166,39L1168,38L1174,38ZM1025,17L1025,18L1026,17L1029,18L1030,18L1030,18L1027,18L1027,18L1027,18L1026,18L1025,18L1024,17L1024,17L1025,17L1025,17ZM1040,13L1036,13L1036,13L1036,13L1036,12L1037,12L1039,12L1041,12L1042,12L1041,12L1041,13L1040,13ZM1003,44L1000,44L1001,42L1007,43L1003,44ZM1031,47L1027,47L1031,45L1033,46L1031,47ZM1038,45L1035,45L1037,44L1038,45ZM1049,34L1049,34L1049,35L1049,35L1048,35L1048,35L1048,35L1047,35L1047,35L1047,35L1046,35L1046,35L1046,35L1047,34L1047,34L1048,34L1048,34L1048,34L1048,34L1049,34L1049,34ZM962,56L962,57L959,57L954,55L956,54L962,56ZM804,115L802,116L804,116L805,116L805,115L810,116L811,117L811,119L798,118L800,116L804,115ZM854,152L859,152L862,155L866,154L866,156L862,156L855,158L854,158L854,156L850,154L854,152ZM833,154L839,155L838,157L836,156L834,161L828,159L822,161L812,161L812,160L810,158L811,158L805,157L806,155L801,152L804,151L808,146L813,144L820,145L827,143L832,148L833,154ZM925,238L924,238L923,237L923,234L924,232L925,231L926,232L926,234L926,236L926,237L925,238ZM651,205L652,205L652,205L653,205L653,205L653,205L653,205L652,205L651,205L651,205L651,205L651,205ZM685,168L687,167L687,169L694,168L695,170L692,172L692,177L690,177L692,180L691,182L692,183L690,185L690,187L689,188L684,188L684,182L685,182L683,182L683,181L685,180L682,181L685,173L685,168ZM609,182L609,182L608,182L607,181L607,181L608,181L609,182ZM607,182L608,182L607,182L607,182L607,182L606,182L606,182L606,182L606,182L606,182L607,182ZM617,185L618,185L619,185L619,185L619,185L619,185L618,185L617,185L617,185L617,185L617,184L617,184L617,185ZM814,130L816,134L811,138L811,140L807,138L800,139L798,138L796,138L794,136L791,136L791,135L788,134L788,135L787,136L785,134L785,133L779,133L780,131L778,129L778,126L777,124L778,123L777,121L778,121L778,121L777,120L792,117L795,117L794,117L796,119L812,118L814,119L816,124L816,125L813,127L815,128L814,130ZM1204,262L1207,263L1209,262L1209,265L1210,268L1206,275L1207,279L1209,280L1211,279L1212,281L1213,280L1215,281L1214,281L1215,284L1217,284L1216,286L1216,284L1213,284L1210,280L1210,283L1207,280L1205,281L1203,281L1204,277L1202,276L1202,278L1200,277L1199,271L1201,272L1202,262L1204,262ZM1189,302L1197,294L1198,291L1199,294L1189,302ZM1210,290L1213,290L1212,291L1208,294L1208,289L1208,289L1210,290ZM1213,300L1210,297L1211,296L1212,292L1213,292L1214,293L1213,300ZM1218,291L1220,291L1221,295L1220,295L1220,296L1219,295L1219,292L1218,292L1217,290L1218,291ZM1221,286L1223,292L1221,291L1217,286L1221,286ZM1203,282L1206,283L1205,287L1201,282L1203,282ZM1224,299L1225,300L1225,302L1226,303L1226,307L1225,309L1225,311L1223,307L1222,309L1223,312L1221,314L1221,312L1220,312L1216,310L1217,306L1215,305L1214,306L1210,305L1208,308L1209,304L1212,303L1214,301L1215,302L1215,304L1218,302L1219,302L1219,300L1222,300L1222,297L1224,299ZM1213,298L1216,291L1216,294L1213,298ZM1205,312L1205,313L1204,312L1205,312ZM1200,287L1201,288L1200,288L1200,287L1200,287ZM1218,297L1216,298L1215,297L1217,295L1218,297ZM1201,315L1201,315L1201,315L1201,315L1200,315L1200,315L1200,315L1200,316L1200,316L1199,316L1199,315L1200,315L1200,315L1201,315L1201,315L1201,315L1201,315ZM1208,310L1207,309L1209,309L1208,310ZM1223,296L1222,296L1223,294L1223,296ZM1208,282L1208,282L1208,282L1208,282L1208,282L1208,283L1208,283L1208,283L1208,283L1208,283L1207,283L1207,282L1207,282L1208,282ZM1208,287L1208,288L1208,287L1208,287L1208,287L1208,287L1208,286L1208,286L1208,286L1208,285L1209,285L1209,286L1209,286L1208,287ZM1213,285L1213,285L1213,285L1213,284L1212,284L1212,284L1212,284L1212,284L1212,284L1212,284L1213,284L1213,285ZM1215,287L1216,289L1214,287L1213,288L1213,286L1215,287ZM1217,281L1216,281L1217,280L1217,281ZM1208,276L1208,277L1207,276L1208,276ZM440,353L437,353L428,356L427,362L425,364L424,366L428,372L427,374L430,374L431,376L435,376L438,374L437,380L442,380L445,386L444,391L445,393L443,395L443,397L442,399L445,401L442,405L442,406L441,407L440,409L438,409L434,405L420,398L416,395L414,391L415,389L409,381L405,370L400,363L395,360L396,359L395,355L395,353L399,350L399,352L398,352L398,354L401,354L404,356L407,350L413,346L418,342L419,338L417,336L419,336L425,341L428,346L436,345L440,347L437,351L440,353ZM487,417L489,420L488,424L497,425L498,432L501,431L503,432L501,442L497,446L486,445L489,437L476,431L469,425L471,418L473,415L484,413L487,415L487,417ZM1332,355L1329,350L1323,347L1323,346L1332,352L1332,355ZM1328,353L1330,353L1329,355L1328,356L1328,358L1322,361L1319,361L1313,359L1314,358L1319,358L1320,356L1321,358L1324,358L1327,356L1326,353L1328,353ZM1284,372L1284,346L1298,351L1303,355L1303,358L1310,360L1311,363L1308,363L1309,366L1313,368L1314,372L1317,372L1317,374L1320,375L1319,375L1319,376L1323,377L1322,377L1323,378L1321,379L1311,376L1304,368L1295,366L1296,368L1294,368L1294,369L1289,369L1292,370L1293,372L1291,373L1284,372ZM1324,376L1325,376L1325,377L1324,376L1323,375L1324,376ZM1324,371L1324,371L1324,371L1324,371L1324,370L1324,370L1324,370L1324,370L1324,370L1324,370L1324,370L1325,370L1324,371ZM1308,344L1310,344L1309,345L1306,345L1308,344ZM1322,347L1320,346L1321,346L1322,347ZM1322,373L1324,375L1322,374L1322,373ZM1331,372L1331,372L1331,372L1331,372L1332,372L1332,372L1332,372L1332,373L1332,373L1332,373L1332,373L1332,373L1331,373L1331,373L1331,373L1331,373L1331,372L1330,372L1330,372L1331,372ZM1334,382L1335,382L1335,382L1335,382L1334,383L1334,382L1334,382L1333,382L1333,382L1333,382L1333,382L1333,381L1333,381L1333,381L1334,382ZM1294,371L1294,371L1294,370L1293,370L1293,370L1293,370L1293,370L1294,370L1294,371ZM1344,363L1341,363L1339,360L1339,358L1344,363ZM1339,358L1339,358L1338,357L1338,357L1338,357L1338,356L1338,356L1339,356L1339,356L1339,357L1339,357L1339,358L1339,358ZM411,301L411,304L410,306L409,305L408,307L406,304L407,302L409,303L404,300L402,300L398,303L400,306L397,307L396,304L395,305L393,303L389,303L388,304L388,303L389,300L388,300L389,298L392,300L393,300L392,299L395,301L402,298L404,298L408,299L411,301ZM1245,324L1245,324L1245,324L1245,324L1245,324L1245,324L1245,324L1245,324L1245,324ZM1258,306L1258,307L1258,306L1259,305L1258,306ZM1027,193L1028,196L1026,197L1023,198L1016,197L1016,200L1017,200L1016,201L1016,203L1019,206L1021,207L1018,209L1019,212L1014,216L1007,224L1003,225L1002,224L998,228L998,229L1001,230L1000,232L1003,233L1004,238L999,239L995,239L995,240L992,241L990,240L989,237L987,237L985,234L985,234L986,234L979,235L976,234L966,235L967,231L973,229L973,227L971,227L971,223L968,222L963,217L970,218L976,218L985,217L985,213L987,211L990,211L993,209L995,209L997,208L998,204L1001,203L1000,200L1004,200L1004,198L1006,195L1005,192L1009,189L1021,188L1024,190L1025,193L1027,193ZM955,255L955,255L955,255L956,253L956,254L955,255ZM932,269L928,260L940,256L943,248L941,245L941,244L942,241L942,240L944,240L944,239L943,239L943,237L944,236L944,237L946,236L947,238L948,240L953,242L954,241L955,242L958,245L959,246L959,247L957,250L956,252L954,254L953,254L953,254L953,254L951,255L951,257L951,260L947,261L947,262L946,263L946,264L942,265L941,266L941,267L940,268L939,268L936,268L934,269L932,269ZM945,233L945,233L945,232L944,232L946,231L946,232L945,233ZM945,235L945,235L945,235L945,235ZM802,60L800,60L801,61L800,63L793,62L792,64L787,64L785,66L786,68L782,70L782,71L778,71L778,75L775,78L776,78L776,80L771,80L769,82L769,89L772,91L769,92L770,96L767,98L767,100L763,99L762,97L761,100L758,100L753,103L748,104L742,101L742,100L745,100L744,100L746,98L741,99L741,97L745,97L743,97L745,95L746,94L746,95L748,94L745,95L741,97L741,96L743,96L741,94L743,93L740,93L740,92L748,92L750,91L750,90L749,91L740,91L740,90L741,90L740,88L747,89L741,88L741,87L746,86L745,86L745,86L752,85L747,85L750,84L754,85L753,83L755,83L753,82L754,82L763,82L766,80L760,82L758,81L766,77L765,77L766,76L771,75L768,75L772,72L771,72L776,71L772,71L773,69L776,69L775,68L776,68L782,67L778,67L780,66L782,67L781,65L779,65L784,63L785,64L785,63L790,62L786,62L792,59L793,58L795,59L794,58L799,57L799,58L801,56L800,59L803,58L802,56L808,57L805,55L811,55L813,56L814,55L819,52L823,53L820,55L821,55L826,52L827,53L826,54L828,54L830,52L834,52L832,53L833,53L833,55L835,53L844,54L841,56L835,55L839,57L843,57L843,58L841,57L836,60L835,59L837,58L837,57L831,56L824,57L823,60L820,62L810,61L806,59L802,60ZM754,81L753,81L753,81L754,81L755,81L755,81L755,81L755,81L755,81L755,81L754,81ZM814,53L811,54L808,53L814,53ZM822,51L823,52L824,52L824,52L825,52L825,52L824,52L823,52L823,52L822,52L822,52L821,52L821,52L822,52L822,51ZM814,54L815,54L815,54L814,54L813,55L813,55L813,55L813,55L812,55L812,55L812,54L812,55L812,54L812,54L812,54L812,54L813,54L813,54L814,54L814,54L814,54ZM816,54L815,54L815,54L815,54L815,53L815,53L815,53L815,53L815,53L816,53L816,53L816,54ZM775,63L776,63L776,63L776,63L776,63L776,63L776,63L775,64L775,64L775,64L774,64L774,64L774,64L774,64L774,64L773,64L773,64L773,64L773,64L773,63L773,63L774,63L774,63L775,63L775,63L775,63ZM781,60L782,61L781,62L777,61L781,60ZM799,55L799,55L799,55L800,55L800,55L800,55L800,56L800,56L800,56L799,56L799,56L799,55L798,55L798,55L799,55L799,55ZM803,56L803,56L803,56L802,56L802,56L802,56L802,56L802,55L802,55L803,55L803,55L803,55L803,56ZM797,56L798,56L795,58L792,58L797,55L797,56ZM765,77L765,77L764,77L763,77L763,77L763,76L764,76L765,76L765,76L765,77ZM790,58L792,58L792,59L787,60L790,58ZM783,62L786,61L784,62L777,63L782,62L782,60L784,59L783,62ZM684,53L684,53L684,53L684,52L686,52L687,51L688,51L688,52L688,52L687,52L685,52L684,53ZM797,38L796,39L796,38L795,38L795,38L797,38L797,38L797,38L797,38ZM828,21L827,21L826,21L826,21L826,21L826,21L827,21L828,21L828,21ZM850,16L846,16L846,16L852,15L852,15L854,15L855,15L854,15L850,16ZM806,22L808,22L809,23L814,23L812,24L820,25L811,27L810,27L811,26L804,26L807,24L801,22L806,22ZM804,15L809,16L810,14L812,14L813,14L812,15L818,15L827,15L829,16L823,18L812,19L800,18L803,17L793,17L795,16L792,15L797,16L798,15L797,15L799,15L798,14L804,15ZM787,16L791,17L791,18L794,18L795,18L795,19L802,20L806,21L797,22L787,30L776,26L788,24L776,25L775,24L788,23L786,22L787,21L782,22L782,21L779,21L778,22L779,22L773,23L765,20L770,20L768,20L768,19L765,19L763,17L775,17L770,18L776,19L776,18L779,17L785,20L783,17L785,16L787,16ZM765,22L768,23L764,22L762,20L765,22ZM795,15L794,15L793,15L793,15L793,15L794,15L795,15ZM836,20L837,20L839,20L839,20L837,21L836,20L834,20L832,21L832,21L832,20L833,20L834,20L834,20L835,20L836,20ZM1233,182L1232,183L1228,183L1227,185L1223,184L1221,185L1220,184L1221,184L1219,183L1222,181L1221,181L1221,178L1219,178L1218,176L1224,172L1228,169L1233,170L1232,168L1236,168L1240,164L1243,167L1239,169L1239,173L1230,177L1230,179L1233,182ZM774,281L777,286L778,287L778,290L775,293L766,310L764,310L762,308L761,308L756,312L754,317L753,316L753,318L748,317L748,318L747,317L747,319L745,319L742,317L741,315L742,314L741,314L742,314L738,311L734,310L735,310L731,311L731,300L732,300L735,294L734,290L735,286L738,281L742,281L745,281L748,284L751,283L758,285L762,283L770,284L774,281ZM774,281L770,284L762,283L758,285L751,283L748,284L745,281L739,281L737,282L735,286L734,289L731,286L729,287L730,288L728,285L726,285L724,284L724,283L725,283L722,281L721,278L721,276L724,276L725,275L734,275L737,270L737,259L743,258L750,253L768,242L774,243L777,246L780,244L781,250L784,255L782,268L774,278L774,281ZM387,276L386,277L387,279L386,283L386,286L386,285L385,286L385,293L377,292L369,284L372,284L373,281L376,280L377,281L380,277L387,276ZM1412,501L1417,500L1416,501L1417,500L1416,502L1417,503L1413,508L1410,509L1410,510L1412,511L1408,511L1409,512L1405,513L1403,519L1396,523L1386,520L1388,519L1387,518L1387,517L1389,518L1388,516L1393,512L1397,512L1404,507L1409,499L1412,498L1411,499L1412,501ZM1393,523L1393,524L1390,525L1391,523L1393,523ZM1413,476L1417,477L1419,481L1419,483L1422,485L1422,482L1424,487L1429,488L1432,486L1434,487L1432,493L1428,493L1427,497L1421,502L1419,501L1421,498L1421,496L1415,493L1418,491L1420,487L1418,484L1420,484L1418,484L1417,482L1418,482L1418,481L1416,480L1416,482L1414,478L1415,477L1414,478L1412,477L1411,474L1412,474L1413,476ZM1385,539L1384,539L1384,538L1385,539ZM15,511L14,511L15,512L14,512L13,511L15,511ZM41,412L40,413L40,412L41,412L41,412ZM81,421L81,421L81,421L81,421L81,421L81,421L81,421L81,421L81,421L81,421L81,421ZM744,133L743,133L743,131L740,130L734,130L737,130L736,129L739,124L747,122L749,123L748,125L747,126L748,127L747,128L744,129L745,130L743,132L744,133ZM737,130L737,131L737,131L736,131L736,131L735,131L735,131L735,131L735,131L734,131L734,131L734,131L734,131L734,131L734,131L733,130L734,130L734,130L735,131L736,131L736,130L736,131L737,130ZM741,122L741,122L741,122L742,122L742,122L742,122L741,122ZM736,129L736,129L736,129L736,129L736,129L735,129L735,129L735,129L735,129L735,129L736,129ZM445,288L445,288L444,287L443,287L443,286L444,287L444,287L444,287L445,287L445,288ZM1072,225L1072,227L1073,229L1072,230L1069,231L1068,230L1067,230L1064,229L1063,230L1063,229L1061,229L1059,228L1058,227L1056,226L1055,226L1054,226L1053,227L1051,226L1051,225L1050,225L1048,224L1047,225L1045,223L1042,221L1042,222L1040,221L1041,218L1042,216L1044,215L1045,216L1046,215L1047,215L1048,215L1049,216L1051,217L1053,218L1054,219L1056,219L1056,219L1057,220L1059,222L1061,222L1060,223L1063,223L1064,224L1065,224L1066,224L1066,224L1069,225L1072,225ZM1388,338L1388,338L1388,338L1388,338L1388,338L1388,338L1388,338L1388,338ZM814,407L819,406L821,407L815,410L813,408L804,409L804,424L800,424L800,450L797,452L792,451L790,451L788,448L786,450L781,445L778,433L778,426L767,408L767,405L772,404L776,406L794,406L796,407L803,408L814,407ZM845,426L850,421L850,419L852,416L851,412L852,409L852,403L845,400L842,400L841,396L853,392L855,394L858,394L858,397L857,400L861,404L861,402L863,400L864,396L858,389L857,385L858,382L864,382L869,383L872,381L874,382L877,380L882,378L882,388L883,395L882,398L879,402L870,406L866,411L860,415L859,415L861,426L862,424L862,425L862,431L861,434L852,438L850,440L851,441L852,440L852,443L848,443L848,434L845,426ZM711,196L713,197L713,203L716,206L715,208L709,208L705,209L705,212L700,214L698,216L691,218L687,220L685,221L685,228L674,228L673,232L672,232L670,237L664,241L663,247L661,250L652,250L656,241L660,237L662,231L666,229L668,224L674,223L679,218L681,216L681,210L683,206L686,203L692,200L696,193L699,192L701,195L708,194L709,195L711,196ZM685,225L685,232L672,232L672,242L667,245L668,251L652,251L652,253L652,250L661,250L663,247L664,241L670,237L672,232L673,232L674,228L685,228L685,225ZM797,162L801,165L800,166L799,165L797,169L794,166L794,164L797,162ZM1071,139L1089,133L1097,134L1098,136L1109,137L1113,135L1111,132L1116,128L1128,131L1129,134L1133,135L1142,134L1147,135L1152,136L1152,137L1154,139L1163,139L1171,138L1177,135L1182,136L1185,136L1187,137L1182,143L1182,145L1189,145L1191,144L1194,144L1199,147L1200,149L1190,150L1186,151L1183,154L1178,154L1174,157L1168,156L1166,159L1168,161L1162,165L1157,166L1147,167L1140,170L1138,169L1138,168L1135,169L1129,167L1126,166L1106,165L1101,159L1094,156L1084,155L1083,154L1084,150L1081,145L1072,142L1071,139ZM826,143L830,142L837,144L837,146L841,150L836,150L836,152L833,154L832,148L826,143ZM251,206L261,205L261,206L276,211L287,211L287,209L294,209L300,214L302,218L307,220L310,217L314,217L322,226L324,230L331,232L329,238L329,246L331,253L336,261L339,261L342,263L350,261L354,262L355,262L354,260L357,259L359,252L366,250L371,250L373,251L369,257L370,258L369,263L368,261L363,265L356,265L356,267L354,267L358,270L358,272L353,272L351,275L351,278L343,271L344,272L340,270L341,271L334,273L317,267L312,264L306,263L298,256L297,254L299,254L298,253L299,250L297,245L289,238L290,238L288,238L287,236L288,236L284,234L284,233L282,233L284,231L283,230L278,227L278,225L276,224L271,220L268,213L268,211L260,208L261,215L269,222L269,225L273,229L273,230L273,228L274,229L277,239L279,240L279,239L282,242L280,244L279,242L272,237L270,231L267,228L266,229L260,225L263,225L264,225L263,224L264,222L257,217L251,206ZM267,220L267,220L267,220L266,219L266,218L266,218L266,218L266,218L266,218L266,218L267,219L267,219L267,219L267,220ZM271,220L270,221L270,219L271,220ZM272,238L271,237L271,235L272,238ZM951,418L949,418L951,416L951,418ZM671,277L666,272L662,269L655,270L654,273L656,263L654,259L655,255L652,252L652,253L652,251L668,251L667,245L672,242L672,232L685,232L685,227L701,236L694,236L697,270L699,271L698,274L683,273L676,275L674,273L672,276L671,277ZM778,193L778,193L777,192L778,193ZM777,192L777,192L777,192L777,192L777,192L777,192L777,192L777,192ZM674,286L674,284L672,281L671,277L672,276L674,273L676,275L683,273L698,274L699,271L697,270L694,236L701,236L725,252L727,255L733,257L733,260L737,259L737,270L734,275L725,275L721,276L717,276L712,279L710,279L708,281L707,281L707,283L704,282L703,284L702,287L699,289L698,294L696,295L695,293L693,293L692,295L690,294L688,295L687,292L685,292L686,291L685,289L684,286L681,288L679,287L677,288L676,287L675,288L674,286ZM1014,323L1014,323L1014,323L1014,323L1014,323L1014,323L1014,323L1014,323L1014,323ZM1014,319L1014,319L1014,319L1014,319L1014,319L1014,319L1014,319L1014,319L1014,319L1014,319L1014,319L1014,319L1014,319ZM1120,310L1121,309L1124,311L1124,313L1129,311L1132,314L1134,317L1134,324L1137,330L1136,330L1134,331L1125,324L1123,320L1120,310ZM1190,319L1186,319L1183,319L1182,324L1180,324L1181,326L1179,327L1178,330L1174,331L1170,330L1167,332L1162,333L1158,329L1159,328L1165,330L1164,330L1165,326L1166,326L1166,325L1172,323L1176,318L1179,320L1179,317L1180,316L1181,319L1181,316L1182,316L1182,314L1184,314L1187,308L1187,310L1189,308L1191,310L1190,312L1192,312L1192,313L1193,313L1197,315L1197,316L1193,316L1194,318L1190,319ZM1166,326L1165,326L1165,326L1165,325L1165,325L1165,325L1166,325L1166,326L1166,326L1166,326ZM853,392L851,390L852,387L854,385L853,384L853,380L855,378L852,374L856,375L856,374L858,376L858,380L860,382L858,382L857,385L858,389L864,396L863,400L861,401L860,405L857,400L858,394L857,394L855,394L853,392ZM918,386L920,388L922,399L921,400L920,398L919,398L919,402L918,405L917,409L909,435L907,437L900,438L896,436L893,426L894,421L898,416L896,406L898,401L905,399L906,400L906,398L908,397L908,398L909,395L910,396L912,395L911,393L912,391L913,391L915,389L915,386L917,384L918,386ZM920,404L919,404L919,404L920,403L920,403L920,404ZM806,167L809,167L811,168L812,171L806,173L803,172L802,169L806,167ZM744,136L746,137L745,138L743,138L743,136L744,136ZM811,119L811,117L810,116L805,115L804,112L807,111L819,110L826,113L826,115L827,115L823,116L823,119L814,120L811,119ZM758,215L761,213L761,209L766,206L766,203L781,206L783,210L791,212L796,215L800,212L800,208L804,205L809,204L812,206L813,207L820,208L821,209L819,211L820,213L819,215L820,219L820,256L816,256L816,258L784,242L777,246L774,243L768,242L766,239L761,238L758,231L760,229L759,220L757,216L758,215ZM674,308L679,302L681,302L682,306L684,307L686,305L687,308L686,310L690,313L690,319L683,316L674,308ZM835,456L831,458L828,455L831,452L835,450L838,453L835,456ZM864,197L866,197L866,198L865,198L866,198L866,199L865,200L865,201L864,201L864,201L864,202L862,203L862,204L860,204L863,199L864,197ZM826,113L819,110L808,110L804,112L804,109L807,106L810,105L815,108L818,107L817,105L821,104L831,107L831,109L832,110L833,111L826,113ZM1129,246L1131,249L1132,249L1132,252L1135,253L1136,252L1138,253L1137,254L1140,256L1138,258L1136,257L1136,259L1141,261L1147,270L1150,272L1149,273L1151,275L1150,278L1147,279L1145,278L1144,279L1144,280L1141,279L1143,273L1139,270L1139,267L1136,263L1133,262L1131,265L1128,263L1125,266L1124,266L1125,258L1122,257L1122,255L1121,254L1120,255L1121,254L1125,250L1125,251L1127,251L1126,247L1127,246L1129,246ZM1004,175L1007,175L1013,173L1009,172L1007,170L1006,172L1001,170L1005,167L1004,167L1006,165L1014,166L1014,164L1017,163L1021,165L1037,165L1041,168L1032,172L1028,172L1025,175L1023,175L1022,173L1019,174L1016,176L1015,178L1009,179L1006,178L1003,178L997,178L998,176L1002,176L1004,175ZM913,218L913,218L912,217L913,216L913,217L913,218ZM914,222L911,222L910,220L906,220L908,218L909,216L911,216L912,216L913,218L912,218L911,218L912,219L914,222ZM801,165L803,163L807,165L806,167L802,169L800,166L801,165ZM1412,323L1412,324L1412,324L1412,323L1412,323L1412,323ZM1411,324L1411,324L1411,324L1411,324L1411,324L1412,324L1412,324L1411,324ZM1412,329L1412,329L1412,328L1412,328L1412,328L1412,328L1412,328L1412,328L1412,329ZM1412,329L1412,329L1412,329L1412,329L1412,329L1412,329L1412,329L1412,329L1412,329ZM1412,332L1412,332L1412,333L1412,332ZM1418,339L1418,339L1418,339L1418,339L1418,339L1418,339L1418,338L1418,338L1418,339L1418,339L1418,339L1418,339ZM1419,341L1419,341L1419,341L1419,341L1419,341L1419,341L1419,341L1419,341L1419,341ZM1412,331L1412,331L1412,331L1413,330L1413,330L1413,330L1413,331L1413,331L1412,331L1412,331L1412,331ZM1398,339L1398,340L1398,339L1398,339L1398,339L1398,339L1398,339ZM31,354L31,354L31,354L31,354L31,354L31,354L31,354L31,354L31,354L31,354L31,354L31,354L31,354L31,354ZM36,349L36,349L36,349L36,349L36,348L36,348L36,349ZM35,354L35,354L35,354L35,354L35,354L35,354L35,354L35,354L35,354ZM22,355L22,355L22,355L22,355L22,355L22,355L22,355L22,355L22,355L22,355L22,355L22,355L22,355L22,355ZM100,352L100,352L100,352L100,352L100,352L100,352L100,352L100,352L100,352L100,352L100,352ZM113,382L113,382L113,382L113,382L113,382L113,382L113,382L113,382L113,382ZM97,359L96,359L96,359L96,358L96,358L96,358L96,358L97,358L97,358L97,359ZM91,329L91,329L91,329L90,328L90,329L91,328L90,328L91,328L91,329ZM83,320L83,321L82,321L83,320ZM33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347L33,347ZM856,340L856,335L860,329L858,321L856,319L861,314L863,315L864,318L868,318L872,321L878,322L883,319L885,320L888,320L884,325L884,339L886,343L881,347L878,355L871,351L871,348L856,340ZM1004,167L997,170L994,174L992,171L987,171L986,168L984,168L984,164L983,164L980,161L968,162L964,158L954,154L944,156L944,171L942,171L936,167L930,169L930,165L925,163L923,159L921,158L926,158L924,156L926,155L933,155L931,154L933,151L932,149L925,148L917,151L914,150L914,149L916,149L913,145L909,145L907,142L908,139L907,138L910,134L913,137L915,136L915,134L923,129L925,130L929,129L933,130L938,134L939,132L943,134L946,132L950,132L951,132L958,134L960,133L964,133L966,133L966,131L960,128L964,127L963,125L964,124L968,124L965,123L966,122L964,122L965,120L980,119L982,118L993,116L996,114L1003,115L1005,118L1004,119L1009,119L1010,120L1015,120L1013,121L1014,122L1017,122L1027,118L1026,120L1031,123L1040,133L1043,131L1046,133L1053,132L1060,136L1061,138L1065,138L1067,137L1067,138L1069,140L1067,140L1066,142L1063,142L1062,148L1059,149L1052,147L1049,154L1050,154L1050,155L1047,155L1039,156L1042,157L1041,160L1043,163L1041,165L1041,167L1037,165L1021,165L1017,163L1014,164L1014,166L1007,165L1005,165L1004,167ZM863,205L867,207L875,203L876,207L877,207L868,210L872,214L864,219L860,219L862,205L863,205ZM1273,185L1273,185L1273,185L1273,185L1273,184L1273,184L1273,184L1273,184L1273,184L1273,183L1274,183L1274,183L1274,183L1274,184L1274,184L1274,184L1274,184L1273,185ZM1244,214L1243,214L1243,214L1244,214L1244,213L1244,213L1244,213L1244,213L1244,213L1244,213L1244,214L1244,214ZM1238,199L1237,199L1237,199L1237,199L1237,198L1237,198L1237,198L1238,197L1238,197L1238,197L1238,198L1238,198L1238,198L1238,199ZM1295,160L1299,160L1301,159L1301,161L1301,163L1303,162L1296,164L1293,168L1287,166L1284,167L1282,166L1281,167L1285,169L1280,170L1279,166L1282,164L1282,163L1285,163L1287,158L1287,154L1288,154L1295,160ZM1245,202L1247,202L1246,203L1248,203L1248,204L1245,210L1243,212L1243,209L1242,211L1241,210L1242,205L1241,203L1241,205L1239,206L1239,204L1240,205L1238,203L1243,200L1245,202ZM1257,199L1259,199L1259,201L1257,203L1255,202L1251,205L1250,204L1250,202L1248,203L1252,200L1253,200L1256,199L1257,199ZM1285,171L1286,170L1286,173L1288,178L1286,182L1284,183L1284,188L1282,191L1283,193L1281,195L1279,196L1280,194L1279,193L1279,195L1277,195L1275,198L1275,196L1273,198L1268,198L1269,197L1267,197L1267,196L1266,197L1267,199L1265,199L1263,202L1261,200L1262,198L1259,197L1249,199L1249,201L1244,200L1244,198L1252,194L1264,194L1267,186L1269,186L1268,188L1269,189L1273,187L1277,184L1279,180L1280,178L1279,176L1280,173L1282,171L1283,173L1284,172L1285,171L1283,171L1284,170L1285,171ZM1233,229L1231,232L1232,229L1233,228L1233,229ZM1238,223L1237,223L1239,222L1238,223ZM411,262L415,263L415,264L414,265L413,264L412,265L412,264L411,265L411,265L409,264L408,263L407,263L407,263L409,262L411,262ZM748,152L751,152L754,150L756,153L757,150L760,151L760,150L762,150L762,149L769,148L770,149L775,150L774,151L775,154L773,153L769,154L770,156L769,157L770,159L774,162L778,167L785,168L784,170L792,173L794,175L794,176L788,174L786,177L788,178L789,180L786,181L784,184L783,184L785,180L783,176L780,175L779,173L777,174L775,171L772,171L764,166L762,164L760,160L755,158L750,161L751,159L748,159L748,157L747,156L749,154L747,153L748,152ZM782,183L780,186L781,188L780,189L770,185L771,183L775,184L782,183ZM759,172L759,174L758,179L756,179L755,180L753,172L757,171L759,172ZM863,202L863,203L864,204L863,205L862,205L862,206L861,206L860,206L860,207L860,209L861,209L860,210L860,211L862,210L862,211L861,214L861,215L860,218L857,211L858,210L858,210L859,208L860,204L862,204L862,203L863,202ZM858,210L858,210L857,211L857,211L858,210ZM862,206L862,209L862,210L860,211L860,210L861,209L860,209L860,206L861,206L862,206ZM680,120L679,120L680,120L680,120ZM691,116L690,116L690,117L688,117L689,118L687,118L689,119L690,119L691,119L692,118L693,119L693,120L695,120L695,120L695,122L696,124L695,126L694,127L695,127L692,127L692,127L692,127L690,128L688,129L686,128L687,129L686,129L683,130L681,130L682,129L680,130L682,129L679,129L678,129L680,128L678,127L679,127L681,127L680,126L681,126L685,125L684,125L683,125L680,126L682,125L682,124L682,124L683,124L684,123L682,123L681,123L680,123L681,122L680,122L680,122L681,122L680,121L680,121L682,121L682,120L680,121L681,120L680,119L680,119L686,119L686,119L687,118L687,117L685,117L686,116L686,116L687,115L689,115L690,116L689,116L690,116L690,115L691,115L691,115L692,115L691,116ZM889,188L891,187L896,187L897,188L899,187L901,192L905,193L902,200L904,202L904,204L909,206L911,209L911,212L912,212L912,214L914,216L909,216L906,220L899,219L888,212L881,208L877,208L875,203L884,198L885,190L889,188ZM945,228L944,229L944,229L944,229L943,229L943,229L943,229L942,230L942,230L941,230L941,230L941,229L941,229L941,229L942,229L943,229L943,229L943,228L943,228L944,228L944,228L945,228L945,228L945,228ZM936,187L939,186L942,184L949,183L953,185L957,186L961,189L965,190L965,194L962,201L964,202L962,203L963,210L967,210L967,212L963,217L968,222L971,223L971,227L973,228L973,229L967,231L966,235L949,233L947,227L944,227L939,230L935,229L930,226L926,225L920,215L918,216L916,214L915,216L914,216L912,214L912,212L911,212L911,209L909,206L904,204L904,202L902,200L905,193L901,192L898,185L897,184L898,183L896,178L898,177L902,180L905,181L912,177L913,178L912,181L915,182L916,185L921,186L924,189L936,189L936,187ZM1110,330L1112,332L1111,334L1108,330L1110,330ZM1117,343L1115,342L1115,340L1116,340L1117,343ZM1187,370L1186,372L1183,371L1186,369L1187,369L1187,370ZM1182,369L1183,370L1181,371L1178,369L1182,369ZM1144,343L1145,346L1147,346L1147,348L1144,347L1143,345L1141,344L1142,342L1144,343ZM1213,354L1212,357L1213,357L1211,359L1211,354L1212,354L1213,354ZM1211,357L1209,357L1209,355L1211,354L1211,357ZM1153,321L1152,320L1153,319L1153,321ZM1153,348L1150,349L1151,346L1153,347L1153,348ZM1262,339L1266,340L1264,341L1262,339ZM1262,342L1268,343L1265,344L1262,342ZM1243,336L1245,337L1243,336L1244,338L1241,337L1243,336ZM1234,328L1233,327L1234,326L1234,328ZM1233,343L1230,342L1231,341L1233,343ZM1224,346L1224,346L1224,346L1224,345L1224,345L1223,344L1223,344L1224,344L1224,344L1224,344L1224,345L1224,345L1224,346ZM1224,343L1225,343L1225,343L1224,344L1223,344L1222,344L1222,344L1222,344L1222,343L1222,343L1222,343L1223,343L1224,343ZM1220,343L1221,344L1217,343L1220,343ZM1245,368L1244,368L1245,367L1247,364L1245,368ZM1227,367L1223,368L1224,367L1227,367ZM1218,369L1221,369L1218,370L1218,369ZM1244,341L1243,340L1244,340L1244,341ZM1106,315L1110,315L1113,320L1119,323L1122,327L1124,328L1123,327L1124,327L1130,333L1132,333L1132,334L1130,335L1133,334L1135,335L1134,338L1137,340L1138,343L1139,344L1139,346L1142,346L1144,348L1143,359L1139,358L1138,360L1126,349L1121,339L1117,335L1114,329L1111,327L1108,322L1102,317L1101,314L1106,315ZM1211,370L1204,372L1199,371L1199,370L1202,369L1209,371L1211,368L1212,369L1211,370ZM1200,373L1203,376L1202,377L1196,375L1197,374L1200,373ZM1193,369L1196,369L1196,371L1187,372L1187,370L1189,369L1192,371L1193,370L1191,369L1193,369ZM1220,332L1218,334L1215,335L1202,334L1201,335L1200,338L1203,341L1205,341L1206,339L1213,338L1214,339L1205,344L1209,348L1209,350L1211,352L1211,354L1208,354L1208,355L1206,355L1206,352L1204,350L1204,347L1203,347L1201,348L1202,358L1198,358L1197,357L1198,352L1198,350L1195,350L1195,347L1197,344L1198,340L1199,339L1199,339L1199,336L1201,332L1202,333L1204,331L1211,333L1216,333L1220,329L1221,330L1220,332ZM1149,360L1153,361L1155,363L1162,364L1163,362L1170,364L1172,367L1178,367L1178,371L1173,369L1166,369L1157,367L1153,367L1146,365L1146,364L1141,363L1142,363L1144,360L1149,360ZM1159,328L1159,330L1162,333L1167,332L1170,330L1174,331L1178,330L1179,327L1181,326L1180,324L1182,324L1183,319L1188,319L1190,319L1191,321L1188,322L1192,327L1191,328L1196,332L1194,333L1192,332L1190,335L1190,339L1188,341L1187,340L1185,343L1186,345L1185,349L1184,350L1179,353L1177,349L1175,350L1172,348L1171,349L1167,350L1167,348L1161,348L1160,341L1157,339L1157,336L1156,335L1156,330L1159,328ZM1231,333L1235,330L1235,332L1233,333L1236,335L1232,334L1232,335L1234,340L1231,337L1230,331L1232,327L1231,333ZM1239,347L1242,349L1243,351L1239,349L1235,349L1234,350L1233,349L1232,350L1233,347L1239,347ZM1227,348L1229,350L1228,351L1224,350L1224,348L1227,348ZM1220,372L1221,372L1220,375L1218,377L1215,377L1215,374L1220,372ZM1259,359L1259,361L1258,361L1257,359L1258,358L1259,359ZM1258,362L1256,363L1256,361L1258,362ZM1274,369L1271,370L1272,366L1275,366L1276,367L1274,369ZM1284,346L1284,372L1280,369L1280,368L1276,369L1276,366L1275,365L1277,365L1274,364L1275,363L1273,359L1273,359L1269,356L1261,354L1259,352L1260,352L1256,351L1255,350L1255,348L1254,352L1252,352L1251,349L1248,347L1251,347L1253,346L1255,346L1256,344L1249,345L1248,342L1244,342L1245,339L1250,337L1256,339L1257,341L1257,345L1258,347L1259,346L1260,349L1261,349L1266,345L1268,344L1271,342L1284,346ZM1127,328L1126,329L1126,328L1127,328ZM1130,332L1130,332L1129,332L1129,332L1129,331L1129,331L1129,331L1129,330L1129,330L1129,331L1130,331L1130,331L1130,331L1130,332L1130,332ZM1130,330L1130,331L1130,331L1129,330L1129,330L1129,330L1128,330L1128,330L1128,330L1128,330L1128,329L1130,330L1130,330ZM1132,333L1130,333L1130,332L1132,333ZM1133,333L1133,333L1132,333L1132,332L1132,332L1132,332L1131,332L1131,332L1131,332L1131,331L1131,331L1132,332L1132,332L1133,333ZM1138,331L1138,333L1137,332L1138,331ZM1139,337L1138,337L1138,336L1139,337ZM1175,364L1171,364L1176,363L1175,364ZM1230,337L1231,340L1229,338L1230,337ZM1252,360L1251,360L1252,359L1252,359L1252,358L1252,357L1253,357L1253,357L1252,358L1252,359L1252,360ZM1233,351L1233,351L1233,351L1233,351L1233,351L1233,351L1232,351L1232,351L1232,351L1232,351L1232,351L1232,351L1232,350L1232,350L1233,350L1233,350L1233,350L1233,350L1233,351L1233,351ZM1227,320L1227,320L1227,320L1227,320L1227,319L1227,319L1227,319L1227,319L1227,318L1227,318L1227,318L1227,318L1228,319L1228,319L1227,319L1227,320ZM1243,369L1243,369L1243,369L1244,368L1244,368L1245,369L1244,369L1244,369L1243,369ZM1241,343L1241,344L1239,343L1241,343ZM1122,349L1122,349L1121,349L1121,349L1121,348L1121,348L1121,348L1121,347L1121,347L1121,347L1122,348L1122,348L1122,348L1122,349L1122,349ZM1119,345L1119,345L1119,345L1118,345L1118,345L1118,344L1118,344L1118,344L1118,344L1119,344L1119,345L1119,345L1119,345ZM1114,338L1114,338L1113,338L1113,338L1113,338L1114,337L1114,337L1113,336L1113,336L1114,336L1114,337L1114,337L1114,338L1114,338ZM1106,327L1106,327L1105,327L1105,326L1104,326L1104,326L1104,325L1103,325L1103,325L1103,325L1103,325L1103,324L1104,324L1104,325L1104,325L1105,325L1105,325L1106,326L1106,326L1106,326L1106,327ZM1208,358L1208,358L1207,357L1207,357L1207,357L1207,357L1207,357L1207,356L1208,356L1208,356L1208,357L1208,357L1208,357L1208,358ZM1213,341L1214,342L1213,342L1213,341L1212,342L1212,341L1213,341ZM1202,361L1202,362L1202,362L1202,361L1202,361L1202,360L1202,360L1202,359L1202,360L1202,360L1202,361ZM1185,351L1184,352L1184,351L1185,349L1185,351ZM1212,380L1211,380L1211,380L1211,379L1211,379L1212,379L1213,379L1213,378L1213,378L1213,378L1213,378L1214,378L1214,378L1214,379L1213,379L1213,379L1212,380L1212,380ZM1217,369L1217,370L1217,370L1217,370L1216,370L1216,370L1216,370L1216,369L1216,369L1216,369L1216,369L1216,369L1217,369L1217,369L1217,369L1217,369L1217,369ZM1216,369L1215,369L1215,370L1215,370L1214,370L1214,370L1214,370L1214,370L1214,370L1214,370L1214,370L1214,370L1213,370L1213,370L1213,370L1213,370L1214,369L1214,369L1214,369L1214,369L1214,369L1214,369L1214,369L1214,369L1214,369L1215,369L1215,369L1216,369L1216,369ZM1244,339L1244,339L1243,339L1242,340L1242,340L1242,339L1242,339L1242,339L1242,339L1242,339L1242,339L1243,339L1243,339L1243,339L1243,339L1244,339ZM993,241L995,240L995,239L999,239L1004,238L1003,233L1000,232L1001,230L998,229L998,228L1002,224L1003,225L1007,224L1014,216L1019,212L1018,209L1021,207L1016,203L1016,201L1017,200L1016,200L1016,197L1023,198L1031,194L1032,194L1033,198L1036,199L1035,200L1037,206L1034,206L1035,211L1036,210L1044,215L1042,217L1040,221L1051,226L1056,226L1061,229L1072,230L1073,224L1075,224L1075,227L1077,229L1088,229L1088,227L1087,225L1090,224L1093,221L1098,219L1102,220L1104,218L1105,219L1105,220L1106,220L1106,221L1105,222L1109,223L1108,226L1108,228L1105,227L1101,230L1101,232L1098,235L1099,236L1097,240L1093,240L1093,243L1092,248L1090,248L1089,241L1088,241L1086,244L1085,242L1085,240L1088,239L1090,236L1079,235L1079,231L1077,232L1076,230L1075,231L1073,230L1072,232L1076,235L1074,235L1072,237L1075,239L1074,241L1076,243L1076,249L1075,250L1075,248L1074,249L1072,249L1073,247L1072,247L1073,248L1072,249L1067,251L1067,255L1065,256L1061,257L1062,257L1056,263L1049,268L1049,270L1045,271L1044,273L1041,273L1040,276L1041,282L1040,282L1041,283L1039,291L1039,295L1037,295L1036,298L1038,299L1034,300L1032,302L1030,304L1026,300L1025,296L1013,270L1012,260L1011,260L1012,259L1011,257L1012,253L1010,250L1012,249L1010,249L1010,247L1011,247L1009,247L1008,249L1009,250L1008,251L1004,253L1002,253L996,247L1001,246L1002,244L997,245L994,242L995,241L993,242L993,241ZM1096,309L1095,308L1095,307L1096,309ZM1090,294L1090,294L1089,294L1090,293L1089,293L1089,293L1090,293L1090,292L1090,293L1090,293L1090,294ZM1091,290L1090,289L1092,282L1091,290ZM658,71L662,70L660,71L660,72L661,72L661,72L661,73L662,73L663,73L662,74L663,73L666,74L665,75L665,75L665,75L666,76L666,76L665,76L665,77L664,77L662,77L662,78L661,78L657,79L653,81L649,81L648,82L645,82L639,82L638,81L639,81L638,81L637,81L636,80L629,81L629,80L630,80L631,80L634,78L632,79L632,78L632,78L632,78L634,77L632,78L631,78L631,77L630,77L627,77L625,77L624,77L629,76L632,76L633,75L632,75L630,75L633,74L628,74L624,74L622,74L623,74L625,74L624,73L626,73L627,73L625,73L626,72L625,72L626,72L626,72L626,71L628,72L628,72L629,72L630,73L630,72L630,72L628,71L630,71L628,71L628,70L630,70L634,72L634,72L635,72L635,73L633,73L635,74L634,74L635,74L635,75L637,73L638,74L639,73L639,72L639,72L642,73L642,72L645,71L647,73L648,73L647,71L648,71L650,72L651,71L653,71L654,71L654,71L654,70L655,70L656,70L658,71ZM809,142L812,144L808,146L804,151L792,153L784,149L787,146L786,145L788,145L789,144L795,145L802,142L809,142ZM387,276L380,277L377,281L376,280L373,281L373,283L372,284L369,282L369,280L366,281L363,278L363,276L369,272L380,272L383,273L385,274L384,274L387,276ZM374,270L374,271L373,271L374,271L374,270L375,270L375,270L374,270ZM433,257L433,259L432,262L433,264L426,263L424,264L422,262L423,261L430,262L429,260L429,258L426,257L427,257L433,257ZM429,261L429,261L428,261L427,260L427,260L427,260L428,260L428,261L429,261ZM477,315L474,312L475,309L479,308L477,306L481,303L480,302L483,304L486,307L485,310L487,308L491,312L491,315L488,316L488,320L489,322L491,322L494,328L491,328L485,331L483,330L481,329L480,325L482,320L481,318L479,318L479,315L477,315ZM653,287L665,285L664,287L665,289L661,290L660,292L658,290L660,290L658,289L660,288L656,289L655,287L653,287ZM679,302L677,303L678,301L675,296L670,296L667,300L665,296L662,295L661,292L660,293L661,290L665,289L664,287L665,285L674,286L675,288L676,287L677,288L684,286L685,289L686,291L685,292L687,292L688,295L687,298L688,298L688,301L689,302L687,302L688,304L687,306L685,305L684,307L682,306L682,303L679,302ZM351,278L351,275L353,272L358,272L358,270L354,267L356,267L356,265L363,265L363,272L367,273L363,276L363,278L360,281L354,280L351,278ZM802,182L803,184L801,183L802,182ZM804,185L804,185L804,185L803,185L803,185L803,185L802,185L803,184L803,185L803,185L804,185ZM800,178L800,178L800,178L800,178L799,178L799,177L799,177L799,177L799,177L800,177L800,177L800,177L799,177L799,177L800,178L800,178L800,178L800,178L800,178L800,178ZM814,180L817,181L818,184L812,181L814,180ZM829,194L829,194L828,194L828,194L828,194L829,193L829,193L829,193L829,193L829,193L829,194L829,194L829,194ZM828,189L828,189L828,189L828,189L829,188L829,188L829,189L829,189L829,189L828,189L828,189ZM827,185L828,185L828,185L828,185L828,185L828,185L827,185L827,185L827,185L826,185L826,185L827,185L827,185L827,185ZM824,186L824,186L824,186L824,185L825,185L825,185L825,185L825,186L825,186L824,186ZM824,183L823,182L825,182L824,183ZM826,179L826,180L823,179L826,179ZM822,176L822,176L821,176L821,177L821,177L821,177L821,177L821,176L821,176L821,177L821,177L821,177L820,177L820,176L820,176L820,176L821,176L821,176L821,176L821,176L822,176L822,176ZM831,192L831,191L833,190L831,192ZM815,194L823,195L823,196L825,195L825,196L819,196L814,195L814,194L815,194ZM825,169L826,170L824,173L820,172L815,173L817,175L815,175L816,176L814,175L815,176L814,176L812,174L811,174L810,176L813,179L812,179L812,180L810,181L816,183L816,185L814,184L812,184L814,186L811,186L813,190L811,189L810,190L808,188L808,189L807,189L807,186L804,184L806,183L808,183L812,184L813,183L810,182L805,183L803,181L804,180L801,179L800,177L803,176L804,173L816,170L824,171L825,169ZM720,292L720,293L722,295L721,298L722,298L721,301L723,303L722,309L725,312L712,317L708,316L709,314L707,309L710,303L709,292L720,292ZM758,146L754,145L750,146L753,140L747,139L745,138L746,137L744,136L745,134L743,132L745,130L744,129L747,128L748,127L747,126L749,124L749,121L752,121L754,122L754,120L757,121L759,122L755,119L756,118L755,116L764,118L764,120L766,120L770,118L775,119L777,121L778,123L777,124L778,126L780,132L779,133L777,132L768,135L771,138L775,142L771,144L772,146L769,145L764,146L762,146L761,147L758,146ZM775,118L773,119L773,118L774,117L775,118ZM777,120L776,120L775,119L777,120ZM894,172L891,170L886,170L887,168L886,165L880,162L891,163L895,166L899,165L903,166L903,167L906,168L905,169L907,171L906,172L901,170L894,172ZM654,282L660,281L665,282L663,283L659,282L657,283L653,284L653,282L654,283L658,282L655,283L654,282ZM773,327L773,331L777,331L778,332L775,337L778,338L778,344L776,346L775,345L774,346L772,345L770,343L770,345L766,345L768,351L766,350L765,352L759,346L760,346L758,345L756,341L758,342L755,338L756,339L757,337L757,335L759,336L760,335L757,334L758,334L758,332L765,332L765,327L773,327ZM758,165L758,167L757,170L755,170L754,167L757,165L757,164L758,165ZM750,146L748,146L744,151L747,150L748,152L747,153L749,154L747,156L748,157L748,159L751,159L750,161L744,164L736,162L732,164L733,166L728,167L723,165L720,165L714,164L713,162L714,162L716,157L716,154L718,156L715,153L715,151L712,149L711,147L713,147L703,145L701,144L703,143L701,142L707,141L709,142L714,141L713,137L715,137L715,138L722,138L721,137L726,135L727,132L730,132L731,133L737,135L737,136L739,135L739,137L742,138L753,140L750,143L750,146ZM943,421L941,421L941,420L943,420L943,421ZM477,278L476,278L475,277L477,278ZM475,271L474,271L474,271L474,271L474,271L474,270L474,270L474,270L474,270L474,270L475,271L475,271L475,271ZM474,272L473,272L473,272L473,272L473,271L473,271L473,271L473,271L474,271L474,271L474,271L474,272L474,272ZM502,327L504,322L502,316L504,313L508,314L512,317L512,319L513,317L513,320L509,327L503,328L502,327ZM114,403L114,403L114,403L114,402L114,402L114,402L114,402L114,403ZM121,406L120,406L121,406L121,406ZM114,404L114,403L114,403L114,404ZM123,407L123,407L123,407L123,407L122,407L121,406L122,406L123,407ZM164,375L165,375L164,375L163,375L164,375ZM164,376L163,376L163,376L164,376L164,376L164,376ZM165,378L165,378L165,378L165,378L166,378L165,378L165,378ZM160,372L159,372L159,371L160,371L160,372ZM160,374L159,373L160,373L160,374ZM157,407L157,407L157,407L157,407ZM162,372L162,371L162,372L162,372ZM157,410L157,410L157,410L157,409L157,409L157,410ZM157,409L157,409L157,409L156,409L156,408L156,408L156,408L156,408L157,409ZM175,410L175,410L175,410L175,410L174,410L174,410L174,410L174,410L174,410L174,410L174,410L175,410L175,410ZM172,409L172,409L172,409L172,409L172,409ZM166,419L166,420L166,419L166,419L166,419L166,419L166,419L166,419ZM150,400L150,400L150,400L150,400L150,400ZM146,402L146,403L146,403L146,402L146,402L146,402L146,402ZM146,403L146,403L145,402L145,402L146,402L146,403ZM140,399L140,400L140,399L139,399L139,399L139,399L140,399ZM138,401L138,401L138,401L138,401L138,401L138,401L138,401L138,401L138,400L138,401L138,401L138,401L138,401ZM1377,417L1378,417L1381,419L1383,421L1388,424L1388,425L1387,426L1386,425L1380,421L1377,418L1376,417L1377,417ZM1390,426L1390,427L1390,426L1390,426ZM1360,413L1360,413L1360,413L1360,412L1360,413L1360,413ZM1392,422L1393,422L1392,422L1392,423L1391,422L1392,421L1392,422ZM1386,419L1386,419L1386,418L1386,418L1386,418L1386,418L1386,418L1387,418L1386,418L1386,418L1386,418L1386,418L1386,419L1386,419ZM1390,421L1388,420L1388,420L1389,419L1388,419L1389,419L1390,421ZM997,532L1002,533L999,534L1001,534L1000,535L995,535L995,531L996,531L997,532ZM800,95L801,95L799,96L800,95ZM817,73L815,71L816,69L815,67L815,66L814,66L815,64L802,60L806,59L810,61L820,62L823,60L824,57L826,56L832,56L837,57L837,58L835,59L836,60L834,60L835,61L834,62L840,65L836,68L840,73L839,74L838,75L839,75L838,76L840,77L840,78L842,80L840,81L846,84L831,94L826,94L826,94L812,97L813,96L811,95L810,96L810,94L806,94L806,90L804,86L807,84L806,83L809,83L818,77L821,77L821,74L817,73ZM819,76L819,76L818,76L818,76L819,76L819,76L820,76L820,76L820,76L819,76ZM1440,401L1438,403L1438,403L1440,402L1440,403L1438,403L1437,403L1436,404L1435,404L1434,403L1434,403L1434,402L1435,403L1436,402L1438,401L1440,401ZM1433,405L1434,407L1435,408L1432,409L1429,408L1429,407L1430,406L1431,406L1433,405L1433,405ZM0,404L0,403L1,403L1,403L0,404ZM1440,404L1440,404L1440,403L1440,404ZM1434,412L1432,412L1433,412L1434,412ZM4,408L4,408L4,408L4,408L4,408L4,408L4,408L4,408ZM5,409L5,409L5,409L5,409L5,409L5,409L5,409ZM7,408L7,408L7,408L7,408L7,408L7,408L7,408ZM4,405L4,405L4,405L4,405L4,405L4,405L4,405L4,405L4,405L4,405L4,405L4,405L4,405ZM6,413L6,413L6,413L6,413L6,413L6,412L6,412L6,412L6,412L6,413L6,413L6,413L6,413L6,413ZM1,412L1,412L1,412L1,412L1,412L1,412L1,412L1,412L1,412L1,412L1,412L1,412L1,412L1,412ZM1429,405L1429,405L1429,404L1429,404L1429,404L1429,404L1429,404L1429,405ZM1438,405L1438,406L1437,405L1438,405L1438,405L1438,405L1438,405ZM1437,408L1437,408L1437,408L1437,408ZM1435,407L1435,407L1435,407L1435,406L1435,406L1435,407L1435,407ZM0,402L0,402L0,402L0,402ZM0,401L0,401L0,401L0,401L0,401L0,401L0,401ZM1440,402L1440,402L1440,402L1440,402L1440,402ZM1428,386L1428,386L1428,386L1428,386L1428,386L1428,386L1428,386L1429,386L1428,386ZM1419,423L1418,423L1418,423L1418,423L1418,423L1419,423L1419,423ZM5,419L5,419L5,419L5,419L5,419L5,419L5,419L5,419L5,419L5,419L5,419ZM861,314L859,309L856,306L852,304L853,302L856,302L857,294L860,293L860,289L863,286L864,285L866,279L869,278L870,279L872,277L874,278L876,277L883,280L890,286L887,289L887,292L892,292L891,294L891,295L896,300L908,304L912,304L900,316L894,317L888,320L885,320L883,319L878,322L872,321L868,318L864,318L863,315L861,314ZM829,106L826,106L821,104L817,105L818,103L815,103L814,99L822,97L832,98L830,101L831,105L829,106ZM810,102L813,102L808,104L809,103L807,102L810,102ZM812,101L810,101L808,100L811,100L812,101ZM866,279L866,275L868,268L870,268L874,264L879,276L879,274L881,276L885,278L892,285L891,286L890,286L883,280L881,278L876,277L874,278L872,277L870,279L869,278L866,279ZM881,273L881,273L881,273L881,273L881,273L882,273L882,274L881,274L881,274L880,274L880,274L880,273L880,273L880,273L880,273L880,273L880,273L880,273L880,273L880,273L880,272L880,272L880,273L881,273L881,273ZM755,321L756,321L754,323L755,321ZM765,327L765,332L758,331L759,327L765,327ZM363,278L366,281L369,281L369,283L366,283L360,281L363,278ZM867,248L846,248L846,247L845,248L820,248L819,211L821,209L824,210L836,213L844,210L848,210L849,211L847,211L848,212L849,211L850,212L857,211L860,218L857,225L853,222L850,216L849,217L854,224L861,238L863,240L862,241L863,244L867,248ZM419,336L417,336L419,338L418,342L413,346L407,350L404,356L401,354L398,354L398,352L399,352L399,350L401,346L401,344L400,346L400,345L399,347L396,345L396,340L399,338L398,337L400,335L400,333L404,331L405,330L410,334L414,335L415,334L419,336ZM399,348L399,347L400,347L399,348ZM359,339L358,338L359,338L359,339ZM355,336L357,339L355,340L354,339L356,338L354,336L355,336ZM433,264L432,262L433,261L433,257L434,256L440,257L441,259L443,259L442,260L447,262L445,263L443,262L436,263L434,265L433,264ZM475,275L474,275L474,274L474,274L474,274L474,273L475,274L475,274L475,275L475,275ZM893,290L892,292L887,292L887,289L890,286L891,286L892,285L894,288L890,290L893,290ZM600,2L617,3L592,4L592,4L600,4L612,4L620,3L622,4L633,5L634,6L634,6L628,7L602,7L600,8L601,8L602,8L609,8L619,8L622,8L623,9L626,9L628,8L635,8L635,8L635,10L633,11L628,12L627,13L628,13L629,12L636,11L641,9L643,9L643,10L650,10L656,9L663,9L670,9L674,10L667,12L662,12L663,13L662,13L653,14L656,14L654,15L648,15L642,15L639,16L639,17L640,17L643,17L643,17L642,19L643,19L644,19L641,20L640,21L635,21L636,22L633,25L633,25L634,25L637,24L642,25L643,26L642,26L639,25L637,26L638,26L643,27L646,27L647,27L647,28L646,29L638,28L634,29L631,29L630,29L632,30L633,30L634,31L636,31L641,32L640,32L642,33L642,34L642,35L642,35L641,35L638,35L633,36L631,36L633,36L636,36L637,37L636,37L637,37L638,37L638,36L640,36L642,38L643,38L643,39L641,39L639,39L639,39L635,40L632,39L633,38L632,38L632,38L631,39L631,39L631,40L639,41L638,42L637,42L634,42L631,43L627,42L623,41L621,42L618,41L621,42L616,43L611,42L614,43L610,43L611,44L618,43L620,42L623,42L632,44L632,46L631,47L631,48L624,46L623,45L621,44L613,45L614,45L621,44L621,46L619,46L620,47L622,46L630,48L631,49L632,49L630,50L630,50L630,51L631,50L633,50L633,53L634,54L630,54L630,53L629,54L627,54L624,53L623,52L622,51L616,50L612,49L611,50L612,50L617,50L617,51L617,51L613,52L606,52L608,52L608,53L604,54L614,54L614,54L614,55L610,56L609,56L610,56L612,55L618,55L625,55L631,55L631,56L631,56L628,56L628,57L625,57L625,58L623,58L623,58L623,58L619,59L620,59L618,60L617,60L614,61L603,63L601,63L599,63L597,63L598,64L596,64L591,62L591,63L591,63L591,64L588,65L586,66L586,67L584,69L582,69L581,70L579,71L577,70L577,71L574,73L574,72L574,72L573,73L572,73L572,73L571,73L570,73L569,74L568,73L569,73L569,72L571,71L567,70L569,71L567,72L566,72L567,73L567,73L559,74L562,75L561,75L559,76L557,76L556,76L556,76L556,77L557,76L559,78L557,79L557,79L554,79L556,80L558,79L557,80L558,81L557,81L557,82L556,82L555,83L556,83L554,84L553,84L551,83L553,84L552,85L548,85L551,86L551,87L551,88L552,89L550,89L551,89L551,90L549,93L548,94L544,94L547,94L548,96L547,96L544,96L545,97L544,97L544,97L544,96L542,96L542,96L543,95L542,96L538,95L539,95L540,94L541,93L538,94L536,94L535,93L537,91L536,92L533,93L527,93L527,93L529,92L526,92L526,91L524,91L524,90L523,90L523,89L522,88L525,88L524,88L522,88L521,87L522,87L519,86L519,85L521,84L518,85L514,81L514,81L514,80L514,80L519,79L518,79L518,79L514,80L513,79L515,78L517,78L517,77L517,77L519,77L520,78L520,77L518,77L516,75L517,77L515,77L515,77L515,77L512,79L512,78L512,77L511,75L510,75L514,73L516,73L513,73L511,74L510,74L509,74L507,74L507,73L508,72L506,72L515,68L508,71L506,71L505,70L506,69L508,69L510,68L505,68L504,67L505,66L510,65L518,66L515,65L516,65L516,65L513,65L511,65L505,66L506,65L507,63L514,64L515,63L515,62L513,63L511,63L506,63L508,62L510,61L514,62L515,62L517,61L515,61L516,59L519,59L518,59L516,59L517,57L519,57L518,56L519,56L511,56L508,55L504,54L502,53L503,53L509,53L514,54L517,54L515,54L515,53L513,52L516,52L514,52L508,51L508,51L508,50L513,49L506,50L506,49L507,49L507,49L506,48L505,47L505,47L505,47L504,47L506,48L505,49L504,49L504,50L504,50L501,51L499,50L498,50L497,49L499,48L501,47L498,47L497,47L499,47L498,46L500,46L501,45L501,45L500,44L499,44L497,44L497,44L499,43L499,43L498,42L497,42L496,42L496,41L497,41L495,39L491,39L493,39L493,39L493,38L495,38L486,35L487,34L486,33L475,31L467,31L465,31L463,31L459,31L456,31L454,31L452,31L452,31L453,32L453,32L447,32L442,30L448,29L441,29L440,29L441,28L438,29L435,28L438,27L444,27L446,27L447,26L454,27L454,26L455,26L455,26L453,25L449,26L446,26L443,26L438,25L440,25L435,25L431,24L429,23L430,23L429,23L430,22L433,22L444,21L444,20L444,20L446,20L457,19L459,18L461,16L463,16L457,16L453,16L451,15L452,14L462,12L465,12L468,12L467,12L468,11L474,11L476,10L475,9L478,8L483,8L494,11L483,8L502,7L505,7L506,8L506,9L508,9L508,8L508,8L508,7L516,8L522,8L518,8L516,6L516,6L520,6L525,6L541,9L542,9L541,8L542,7L543,7L543,6L538,5L552,5L555,5L535,5L534,4L535,4L538,4L548,3L555,4L559,3L567,4L568,3L565,3L569,2L588,2L600,2ZM509,56L512,57L512,58L512,58L506,59L503,58L505,58L505,58L501,58L500,57L501,56L503,56L501,55L501,55L503,55L507,55L509,56ZM516,58L515,58L515,57L516,56L517,57L516,57L516,58ZM506,52L504,51L506,51L506,51L506,52ZM500,45L498,46L495,45L499,45L500,45ZM433,27L430,26L432,26L434,26L433,27ZM541,8L533,7L531,6L534,5L540,6L541,6L541,8ZM618,52L618,53L619,53L618,53L615,54L614,54L608,54L609,53L609,52L610,52L614,52L617,52L618,52ZM645,9L644,9L642,8L642,8L643,8L645,9ZM650,17L648,17L645,17L643,17L644,16L648,16L650,16L650,16L650,17ZM644,24L643,24L643,23L644,22L644,24L644,24ZM646,32L645,32L644,30L644,29L645,29L646,32ZM648,34L648,35L650,35L650,36L645,36L644,36L645,35L648,34ZM648,25L647,25L647,25L648,25L649,25L649,25L649,25L648,25ZM572,74L571,74L571,73L572,73L572,74ZM535,93L534,93L533,93L535,92L535,93ZM513,53L511,52L512,52L513,53ZM691,87L692,88L692,88L692,88L691,88L691,88L690,88L690,87L691,87L691,87L691,87ZM693,87L693,88L691,87L693,87ZM770,113L767,117L764,113L767,112L767,113L769,112L770,112L770,113ZM759,117L755,116L754,114L753,114L753,110L757,109L757,108L754,109L753,109L754,108L762,105L761,110L764,110L758,114L758,116L759,117ZM763,114L763,115L762,116L759,115L763,114ZM765,116L767,117L764,117L765,116ZM763,117L763,117L763,117L762,117L763,116L763,116L763,116L764,115L764,115L764,116L763,117L763,117ZM770,116L770,116L769,116L769,116L768,116L769,116L769,116L769,116L769,116L769,116L769,116L770,116L770,116L770,116L770,116ZM780,116L780,116L780,116L779,116L779,115L779,115L781,115L781,116L780,116ZM795,138L788,142L780,140L779,142L777,142L771,138L768,135L777,132L779,133L780,132L785,134L785,134L787,136L788,135L788,134L791,135L791,136L794,136L795,138ZM856,196L851,195L858,193L856,195L856,196ZM851,195L852,196L854,195L854,196L855,196L856,196L855,196L854,197L852,198L850,197L849,196L849,196L851,195ZM393,243L401,244L403,246L410,249L413,251L417,252L417,253L420,253L423,255L420,256L409,257L412,254L411,253L408,253L405,250L395,247L393,247L392,246L393,246L393,245L389,245L384,248L381,249L383,248L384,245L393,243ZM405,246L406,246L406,246L406,246L407,246L407,246L407,246L406,246L406,246L406,246L405,246L405,246L405,246L405,246ZM390,250L387,250L388,250L388,248L390,250ZM774,154L781,154L782,151L785,150L791,153L796,152L796,154L798,155L796,157L788,155L785,156L783,155L783,157L790,164L788,162L784,162L781,159L782,159L778,155L775,157L774,154ZM787,164L787,164L788,164L788,164L789,164L789,164L788,164L788,164L787,164L787,164L787,164L787,164L787,164ZM789,163L788,164L787,164L786,163L786,163L786,163L786,163L787,163L787,163L788,163L789,163ZM787,163L787,163L786,163L786,163L786,163L786,162L786,162L787,163L788,163L787,163L787,163ZM779,156L779,156L779,156L778,156L778,156L778,156L778,156L778,155L778,155L779,155L779,156L779,156L779,156ZM781,159L781,159L780,159L780,158L780,158L780,158L780,158L779,157L779,157L779,157L779,158L780,158L780,158L780,158L781,159L781,159L781,159ZM778,157L778,158L778,157L778,157L777,156L777,156L777,156L777,156L777,155L777,155L777,155L777,156L778,156L778,156L778,157L778,157L778,157L778,157ZM790,165L791,165L789,165L790,165L790,165L790,165ZM794,166L794,166L794,166L794,166L793,166L793,165L791,165L790,165L789,164L788,164L789,164L789,164L791,165L791,164L791,164L791,164L791,165L792,165L792,165L792,165L793,166L793,166L794,166ZM688,295L690,294L692,295L693,293L695,293L696,295L698,294L701,297L707,296L709,298L710,303L707,309L709,315L707,315L707,315L699,315L690,319L690,313L686,310L687,308L686,306L687,306L688,304L687,302L689,302L688,301L688,298L687,298L688,295ZM390,298L388,298L389,300L388,303L388,304L387,301L386,301L387,302L386,302L385,299L380,296L379,295L380,297L380,298L378,296L377,295L377,293L376,292L378,291L384,293L385,292L390,298ZM843,369L836,370L834,373L835,375L834,383L836,385L839,385L839,390L836,390L834,386L830,385L829,382L827,384L824,384L821,382L821,381L818,382L816,379L809,381L809,377L807,374L807,365L802,365L802,364L800,364L798,365L797,368L790,368L786,360L770,360L769,359L770,359L770,356L771,355L773,354L774,355L775,354L777,353L778,355L779,356L784,351L785,345L791,338L792,328L794,323L794,319L796,316L799,316L802,318L810,319L811,317L820,316L822,315L828,315L833,319L839,318L844,322L843,326L845,327L840,333L838,342L835,346L837,348L838,361L843,369ZM765,352L766,350L768,351L766,345L770,345L770,343L772,345L774,346L775,345L776,346L778,344L778,338L775,337L778,332L777,331L773,331L773,327L778,327L784,329L786,322L794,322L791,338L785,345L783,352L779,356L778,355L777,353L775,354L774,355L771,354L768,356L765,352ZM894,384L893,383L893,381L894,384ZM435,289L432,289L429,293L427,299L429,300L430,303L430,306L432,308L439,308L442,312L450,311L449,318L451,322L449,325L451,326L452,331L452,331L450,328L448,329L447,328L447,329L441,329L441,332L443,332L443,333L440,334L440,337L442,341L440,353L437,351L440,347L436,345L428,346L425,341L423,340L421,337L415,334L414,335L410,334L404,330L406,329L406,327L409,325L412,320L410,319L411,317L410,314L411,313L411,310L408,307L409,305L410,306L411,304L410,301L413,304L412,302L417,298L417,295L421,292L423,292L422,293L423,291L427,291L433,286L435,287L435,289ZM1207,210L1207,210L1206,210L1205,209L1205,209L1205,209L1205,209L1206,209L1206,209L1206,209L1206,209L1207,210L1207,210L1207,210ZM1209,216L1209,216L1209,216L1208,216L1208,216L1208,215L1208,215L1209,216L1209,216L1209,216ZM1152,250L1147,248L1146,246L1147,245L1143,244L1141,243L1136,246L1134,245L1132,246L1130,245L1129,246L1127,246L1126,247L1127,251L1125,251L1124,249L1121,250L1120,248L1117,247L1118,244L1115,243L1115,240L1110,240L1111,235L1115,233L1115,226L1113,226L1111,222L1109,223L1105,222L1106,221L1106,220L1105,220L1105,219L1104,218L1102,220L1098,219L1088,225L1080,223L1076,227L1074,224L1070,225L1066,224L1064,224L1048,215L1046,215L1044,216L1036,210L1035,211L1034,206L1037,206L1035,200L1036,199L1033,197L1032,194L1025,193L1023,189L1018,187L1020,186L1019,182L1015,182L1015,178L1016,176L1019,174L1022,173L1023,175L1025,175L1028,172L1032,172L1035,170L1041,168L1041,165L1043,163L1041,160L1042,157L1039,156L1047,155L1050,155L1050,154L1049,154L1052,147L1059,149L1062,148L1063,143L1066,142L1068,140L1071,139L1072,142L1081,145L1084,150L1083,154L1084,155L1094,156L1101,159L1106,165L1126,166L1129,167L1135,169L1138,168L1138,169L1140,170L1147,167L1158,166L1168,161L1166,159L1168,156L1174,157L1178,154L1183,154L1186,151L1190,150L1199,149L1199,147L1194,144L1191,144L1189,145L1187,145L1184,145L1182,143L1187,137L1191,138L1197,136L1197,134L1203,128L1203,126L1200,125L1204,123L1213,122L1223,124L1225,127L1230,135L1230,137L1238,138L1242,141L1244,145L1250,145L1257,143L1259,143L1259,145L1257,147L1255,151L1252,155L1247,155L1244,157L1245,162L1244,164L1242,165L1242,166L1240,164L1239,166L1236,168L1232,168L1233,170L1227,169L1224,172L1217,176L1211,178L1205,181L1207,178L1205,178L1209,174L1207,172L1205,172L1202,175L1198,177L1196,179L1191,179L1191,182L1196,184L1196,187L1197,187L1199,187L1203,185L1211,186L1209,189L1203,189L1203,191L1201,191L1201,192L1197,197L1201,199L1203,205L1207,208L1207,209L1202,208L1200,208L1203,208L1207,212L1201,215L1205,215L1208,217L1206,218L1208,218L1208,219L1206,219L1207,220L1206,223L1203,224L1200,229L1198,229L1200,231L1197,232L1198,232L1198,234L1197,234L1197,235L1196,235L1195,238L1191,238L1192,239L1189,242L1188,241L1186,244L1176,246L1174,244L1173,244L1174,247L1162,251L1161,252L1162,254L1161,255L1160,255L1159,252L1160,250L1158,249L1157,250L1154,248L1154,249L1152,250ZM1164,256L1164,257L1160,262L1158,263L1155,262L1155,259L1157,256L1164,256ZM1174,247L1174,247L1174,247L1174,247L1174,247L1174,247L1174,247L1174,247L1174,247ZM1176,246L1177,246L1177,246L1177,247L1176,247L1176,246L1176,246ZM1177,247L1177,247L1177,247L1177,247L1177,247L1177,247L1177,247L1177,247ZM1176,247L1175,247L1176,247L1176,247ZM438,409L440,409L441,407L442,406L444,408L444,412L446,414L445,418L447,421L448,427L452,428L451,432L446,435L446,436L446,442L447,444L445,445L441,450L440,453L441,457L438,461L440,469L441,469L441,473L438,477L438,480L435,483L437,490L434,492L433,495L432,499L433,504L431,506L432,508L433,509L433,514L435,514L432,515L435,517L433,518L433,523L430,528L431,529L430,531L426,534L427,539L431,539L430,542L432,544L446,545L443,545L437,547L436,551L435,552L430,549L432,549L433,550L435,547L430,550L428,549L429,547L434,546L429,546L428,548L425,547L428,546L424,547L423,544L429,544L429,545L430,545L430,543L427,542L430,543L426,544L423,543L424,542L424,541L421,540L420,539L421,539L421,537L425,540L425,538L424,539L423,538L424,538L421,537L424,536L423,534L425,534L424,534L424,532L423,534L423,530L424,530L422,530L422,528L426,529L425,527L423,528L421,527L423,526L422,526L423,525L423,523L420,523L420,522L418,523L418,524L417,523L420,521L420,519L423,519L424,518L424,520L422,521L425,519L425,522L426,520L425,518L428,518L426,516L429,514L427,513L429,508L429,505L430,506L430,504L429,504L431,502L425,503L424,500L427,493L425,485L427,485L431,476L434,467L433,459L435,455L434,452L437,441L438,430L438,429L440,422L438,409ZM445,547L445,555L432,554L437,553L439,554L437,552L438,551L438,553L443,554L444,554L439,552L443,550L439,550L438,548L439,548L438,547L440,547L442,546L445,547ZM452,557L448,557L447,556L452,557ZM425,509L422,509L424,503L426,504L426,505L425,506L426,508L425,509ZM422,533L422,536L420,535L421,534L420,535L418,535L420,531L422,531L422,533ZM418,531L418,528L419,530L418,531ZM422,548L423,548L423,548L423,548L424,548L424,548L425,548L425,548L426,549L426,549L426,549L427,549L427,549L427,549L427,549L427,549L426,549L426,549L426,549L426,549L426,549L426,549L425,548L425,548L424,548L423,548L423,548L423,548L422,548L422,548L422,547L421,547L421,547L421,547L422,547L422,547L422,547L422,548ZM422,530L420,531L419,528L421,527L422,530ZM428,550L431,551L429,553L429,551L427,552L425,550L428,550ZM421,543L422,544L421,545L420,543L421,543ZM441,556L446,556L446,557L448,559L443,557L443,558L442,558L440,557L441,556ZM434,552L436,552L435,553L431,552L434,552ZM425,514L424,514L425,517L424,517L422,515L424,513L425,514ZM428,515L426,515L427,513L429,514L428,515ZM419,539L418,538L420,538L419,539ZM420,531L417,533L418,531L420,531ZM422,541L419,543L419,541L422,541ZM420,537L418,537L419,536L420,536L420,537ZM425,511L425,512L425,512L424,512L424,512L424,512L424,512L423,511L423,511L424,511L425,511L425,511L425,511ZM423,544L423,544L423,544L423,544L422,543L422,543L422,543L422,543L423,543L423,543L423,543L423,543L424,544L424,544L423,544ZM423,519L421,519L423,517L423,519ZM436,555L439,556L434,556L436,555ZM816,258L816,273L812,274L807,285L809,285L811,292L807,293L801,299L796,300L796,301L794,304L791,304L787,306L786,305L782,306L780,302L776,297L777,296L783,296L781,293L779,286L778,284L776,284L774,278L782,268L784,255L781,250L780,244L784,242L816,258ZM817,301L825,309L826,312L829,313L830,316L822,315L820,316L811,317L810,319L802,318L798,315L794,319L794,322L790,321L786,322L785,327L784,324L779,318L778,312L782,306L786,305L787,306L791,304L794,304L796,301L796,300L803,299L808,293L811,292L815,297L814,301L817,301ZM619,268L619,268L620,267L619,268ZM626,276L625,276L625,275L626,276ZM624,270L624,270L624,270L624,270L623,270L623,270L623,270L622,270L622,269L622,269L623,269L624,270ZM189,119L191,120L190,121L193,119L192,123L189,123L190,123L188,120L189,119ZM193,123L193,124L192,124L194,125L195,127L190,123L193,123ZM211,133L218,135L227,142L221,141L219,141L221,139L218,140L216,138L214,138L215,137L209,135L208,134L210,134L208,134L207,133L211,133ZM200,112L193,110L186,102L178,97L170,100L170,99L163,96L164,95L156,95L156,57L179,61L176,60L182,57L184,58L183,59L201,55L201,56L189,59L186,60L187,61L193,58L196,58L196,59L200,57L204,56L203,57L205,57L209,55L207,54L208,54L218,59L219,58L219,57L221,56L220,56L222,55L224,57L223,59L226,58L228,57L232,57L251,60L260,61L264,62L259,63L258,64L259,65L270,65L280,64L288,67L286,68L291,70L289,68L291,68L288,65L297,62L287,63L285,63L287,62L295,60L302,64L306,64L311,65L324,65L326,65L325,64L330,66L331,65L327,64L325,63L330,62L334,63L333,64L336,63L335,66L338,68L334,68L337,70L336,68L338,68L339,67L337,65L338,64L346,62L345,60L342,61L344,60L343,59L346,58L345,59L346,58L336,57L334,55L336,54L334,53L334,51L338,51L338,50L337,50L342,48L348,51L348,53L354,55L351,55L350,56L352,56L348,57L358,58L355,59L358,60L358,62L359,63L363,59L368,61L369,63L367,63L367,64L371,67L374,66L377,61L381,61L380,61L381,60L378,59L378,57L391,57L389,58L394,59L392,60L395,61L390,62L395,66L394,68L386,71L382,68L380,68L383,69L385,71L373,70L376,72L370,75L361,72L354,72L360,73L364,75L372,75L368,79L363,80L360,79L361,80L359,80L359,81L357,82L345,79L346,81L351,81L350,82L353,81L357,83L357,84L351,85L352,86L350,86L349,86L350,87L347,87L348,87L346,88L347,89L344,90L341,94L340,100L343,101L343,103L344,101L347,101L350,107L349,108L358,107L377,114L379,115L379,116L384,115L390,116L391,117L390,119L391,121L391,124L394,126L393,127L397,129L398,130L397,132L400,131L403,133L401,131L403,130L404,131L405,130L404,129L406,127L404,121L404,120L401,117L409,115L413,112L414,110L412,105L406,101L409,97L411,98L411,96L410,96L410,94L409,93L410,93L407,93L410,90L408,89L407,87L411,86L421,88L425,86L429,88L429,89L431,89L431,90L433,90L433,90L434,91L440,93L442,92L441,96L437,96L441,96L441,99L443,99L442,101L439,101L446,101L447,103L444,104L446,104L448,102L448,103L449,102L449,104L455,101L456,102L456,101L458,100L457,99L458,98L460,98L458,97L460,97L459,96L461,95L462,95L461,96L463,96L463,97L465,98L464,98L466,99L464,100L467,100L469,101L466,103L470,102L467,104L470,103L472,104L472,106L470,106L475,108L475,109L470,109L474,111L473,111L475,111L474,112L479,113L479,114L478,116L481,115L482,115L481,117L483,115L485,117L488,116L490,118L478,121L480,122L479,123L488,120L487,119L490,119L491,121L490,122L491,122L494,121L496,122L497,125L495,126L497,126L496,126L497,127L492,130L486,131L480,135L454,135L451,139L447,139L441,143L436,142L441,144L435,149L423,154L424,155L418,157L413,161L405,162L403,162L404,165L389,169L387,167L390,166L391,162L390,155L386,153L386,152L384,152L383,150L382,150L380,148L366,143L362,144L354,144L348,142L342,141L341,139L339,139L339,140L228,140L227,139L228,138L227,139L227,137L226,138L224,138L226,137L225,137L225,135L223,137L221,136L220,134L221,133L220,134L216,134L214,134L216,133L214,133L214,132L212,133L209,131L210,130L213,129L209,130L209,127L211,126L213,128L211,126L212,125L208,129L207,127L208,126L207,127L208,124L207,125L203,122L205,121L208,123L205,122L206,121L204,121L202,123L199,121L201,119L198,118L202,114L201,114L200,116L200,112ZM281,21L283,22L282,23L267,23L276,21L281,21ZM278,24L282,24L277,25L280,25L277,26L271,27L267,26L267,25L278,24ZM258,27L255,27L257,28L255,28L256,29L251,31L248,30L248,29L245,30L246,31L244,31L242,31L241,32L242,32L240,33L238,33L237,31L230,32L228,31L244,27L254,26L258,27ZM287,32L292,33L293,32L297,32L298,33L296,35L285,36L270,38L263,37L276,35L265,36L265,35L266,34L264,34L262,35L262,36L257,36L250,35L259,33L251,33L260,32L253,32L255,31L261,31L257,31L260,30L269,31L276,34L284,34L284,33L281,32L282,32L279,30L285,29L286,29L285,30L288,31L287,32ZM262,46L269,44L275,45L272,47L273,47L279,45L277,44L280,44L285,46L287,49L289,49L291,48L287,43L288,43L294,43L298,45L302,50L302,52L316,55L316,57L306,57L308,58L308,59L311,58L313,59L308,61L300,60L293,58L290,60L282,61L267,62L265,59L254,58L251,56L273,55L265,53L250,53L247,52L259,50L248,50L247,50L249,49L244,49L247,47L247,46L254,44L263,43L264,44L262,46ZM241,40L250,39L258,42L244,45L239,47L238,50L228,52L224,49L217,48L225,41L221,39L234,38L241,40ZM442,4L454,4L446,5L465,5L468,6L467,6L475,7L445,11L461,10L442,14L437,14L439,15L432,16L438,16L434,17L422,17L426,17L427,18L427,18L412,18L422,19L422,20L406,20L422,21L414,22L419,23L416,24L408,24L408,26L406,27L393,26L395,27L393,27L402,27L403,28L408,29L407,30L397,31L396,31L396,30L390,29L391,30L384,30L383,29L383,31L379,31L374,30L373,30L370,30L370,30L366,30L366,29L366,30L362,30L362,29L373,27L368,26L368,25L369,25L374,25L381,27L386,26L389,24L381,26L378,24L383,23L380,23L381,22L378,24L375,24L376,23L370,23L373,21L393,20L382,20L386,20L374,17L374,15L385,15L398,18L388,15L413,13L405,12L412,10L396,13L379,14L374,13L387,11L369,13L363,12L380,11L362,12L360,11L363,11L361,11L370,10L359,10L361,9L353,9L368,8L380,8L374,7L380,6L402,9L390,6L393,6L392,5L397,6L396,5L405,5L400,4L410,4L416,6L417,5L412,4L429,5L426,4L429,4L442,4ZM338,25L347,25L336,26L335,25L338,25ZM346,36L346,37L342,37L334,36L340,33L344,34L346,36ZM320,40L332,41L329,42L331,42L326,44L334,45L334,46L333,47L334,49L330,49L327,49L327,50L323,51L318,47L309,45L311,44L315,45L319,44L318,43L321,43L314,42L318,42L316,41L320,40ZM380,75L382,74L392,77L393,79L392,80L397,80L399,81L396,82L387,79L378,84L377,81L371,82L375,79L375,78L377,73L379,73L380,75ZM329,30L330,32L328,33L331,34L328,34L329,35L328,36L319,36L318,35L319,35L317,34L323,33L309,34L311,32L316,33L311,31L313,30L321,32L320,32L322,31L317,30L324,30L324,30L325,29L329,30ZM306,19L310,20L313,20L320,21L322,22L321,23L324,24L320,25L316,23L301,23L300,22L307,21L303,21L304,20L303,20L300,21L301,20L298,20L298,19L306,19ZM352,11L357,14L363,14L365,15L367,16L366,14L369,15L368,16L372,16L371,18L377,18L380,19L370,21L368,20L367,21L368,22L365,22L365,23L360,22L362,23L349,22L353,22L347,22L345,21L347,21L343,20L355,19L340,19L337,18L342,17L337,17L333,15L343,15L334,15L338,15L335,14L336,13L344,14L338,13L347,12L343,11L352,11ZM343,28L347,29L346,30L355,29L358,30L354,30L363,31L354,31L363,33L361,34L364,34L365,33L376,34L384,33L391,33L401,34L402,35L398,36L402,36L392,38L386,36L387,37L386,38L382,38L366,38L366,37L362,38L356,37L354,37L350,35L351,33L348,31L339,31L336,30L337,30L332,29L334,29L333,28L337,28L343,28ZM335,22L340,22L339,23L340,24L332,25L329,24L332,23L328,23L327,21L335,22ZM347,39L358,41L352,45L343,45L346,46L344,48L339,48L337,41L341,41L339,40L340,40L347,39ZM330,57L339,61L334,62L322,60L322,59L326,59L326,58L328,58L327,57L330,57ZM476,152L477,152L476,153L477,153L479,151L481,152L477,154L474,153L474,151L478,148L478,151L476,152ZM452,155L449,153L449,148L443,146L437,155L435,155L434,156L421,156L426,154L427,152L432,150L438,148L445,143L458,139L463,140L462,141L463,141L463,142L459,144L453,144L458,145L461,145L459,148L461,148L462,151L469,153L472,153L476,155L466,157L466,158L463,158L458,162L455,161L457,158L456,158L462,155L463,156L467,155L461,155L463,153L461,152L461,153L456,155L456,154L454,156L452,155ZM498,130L496,131L497,132L493,138L495,136L498,136L495,138L499,138L499,140L502,138L502,139L506,139L503,141L505,141L504,142L508,141L505,144L505,144L505,145L505,145L509,144L507,146L509,145L509,146L508,149L506,149L506,147L503,148L505,146L503,145L502,146L497,149L496,148L501,145L498,146L495,146L497,145L493,146L483,145L483,144L487,142L483,142L485,142L486,140L488,140L487,138L489,138L488,137L492,132L496,130L498,130ZM374,52L381,52L381,49L376,48L379,47L383,48L377,45L379,44L383,45L378,44L386,41L394,41L399,45L395,47L398,46L396,48L400,47L400,47L401,46L404,47L406,48L405,48L405,47L410,47L406,46L412,45L420,46L416,49L419,48L423,48L419,49L421,49L420,51L425,49L423,50L425,50L427,51L427,50L428,49L433,50L435,51L429,53L437,52L437,53L432,54L435,54L434,55L438,53L443,53L447,54L440,56L445,55L444,56L445,56L448,55L451,57L443,58L453,59L444,60L449,60L448,61L443,61L453,62L452,63L452,64L455,63L454,65L456,64L458,65L460,64L460,65L465,66L461,67L468,67L465,69L472,68L475,69L472,69L474,70L473,71L470,70L472,72L470,72L470,73L469,73L466,73L465,73L467,74L467,75L466,76L463,75L463,74L462,76L458,73L462,71L457,72L457,71L456,71L452,69L451,70L451,71L448,70L451,72L451,72L445,71L447,72L448,74L452,74L451,75L453,77L453,76L458,77L459,77L458,78L460,78L458,79L462,81L461,83L459,81L461,84L459,84L460,85L448,81L449,82L444,81L456,87L455,89L435,84L432,82L434,82L430,81L426,78L427,78L424,78L421,77L420,77L421,78L413,79L408,78L408,76L411,75L411,74L417,75L418,77L417,75L426,74L422,71L431,67L427,63L425,63L425,61L423,62L420,61L421,60L414,61L414,60L417,59L414,58L415,57L412,57L413,57L410,57L409,55L404,54L402,54L405,56L394,56L396,57L377,56L375,55L374,54L369,55L365,54L362,52L371,52L361,50L360,48L361,47L361,46L363,44L369,41L380,41L373,45L375,48L380,51L374,52ZM473,140L468,139L462,136L469,137L473,140ZM465,150L472,150L470,152L468,152L468,151L465,151L462,149L464,148L465,150ZM392,84L388,87L385,87L384,86L386,84L392,84ZM402,86L403,87L401,89L399,89L400,87L402,86ZM417,63L420,63L419,66L413,67L411,66L411,65L413,63L417,63ZM402,41L411,42L416,44L401,45L399,43L397,43L397,41L402,41ZM397,125L392,124L395,123L397,125ZM404,111L403,112L403,111L402,113L401,113L402,111L400,112L402,110L402,111L403,110L404,111ZM400,111L400,111L400,111L400,111L400,111L401,111L401,111L401,110L401,110L401,110L402,110L402,110L401,110L401,111L400,111ZM361,27L356,27L355,26L359,26L361,26L361,27ZM302,27L299,27L296,25L299,25L302,27ZM325,16L324,17L319,16L325,16ZM299,44L292,42L298,41L301,42L302,43L299,44ZM311,32L307,33L308,32L302,32L309,31L311,32ZM304,30L308,30L303,31L302,30L304,30ZM247,34L242,34L249,32L247,34ZM265,25L260,24L263,24L266,25L265,25ZM199,120L199,120L199,121L198,121L198,121L198,121L198,120L198,120L198,120L197,120L197,120L197,121L197,121L197,121L197,121L197,120L197,120L197,120L197,120L198,120L198,120L198,120L199,120L199,120L199,120ZM201,123L198,122L200,122L201,123ZM198,117L198,117L199,116L199,116L199,116L199,117L198,117L198,117ZM206,124L205,127L205,125L203,124L204,123L206,124ZM223,138L223,138L223,138L222,137L222,137L222,137L221,137L221,137L222,137L222,137L222,137L223,137L223,138ZM219,136L219,136L219,135L219,135L219,135L219,134L219,134L219,134L219,135L219,135L220,135L220,135L220,135L219,136ZM207,126L206,126L206,126L206,126L206,126L206,126L206,125L207,125L207,125L207,125L207,126L207,126L207,126L207,126ZM481,160L480,160L480,160L480,160L480,160L480,160L481,160L481,160L481,160ZM472,147L472,147L473,147L473,147L473,147L472,147L472,147L472,146L473,146L473,146L474,145L474,145L474,145L474,146L474,146L473,146L473,146L473,146L472,147L472,147ZM426,154L424,154L426,153L426,154ZM461,86L461,86L462,86L462,86L462,86L462,86L462,86L461,86L461,86L460,86L460,86L460,86L461,86L461,86L461,86L461,86L461,86ZM447,95L447,94L449,94L447,95ZM439,86L438,86L438,86L437,86L437,86L437,85L437,85L436,85L435,85L435,85L435,84L436,85L437,85L437,85L438,85L439,85L439,86L439,86L439,86L439,86ZM461,91L458,89L461,89L461,91ZM460,88L460,89L460,88L460,89L460,89L460,89L461,89L461,89L461,89L460,89L460,89L459,89L459,89L459,88L459,88L459,88L459,88L460,88L460,88ZM462,95L462,95L462,95L461,94L461,94L461,94L461,94L461,94L461,94L462,94L462,94L462,95ZM473,106L473,106L473,106L473,106L472,106L472,106L472,106L472,106L472,106L472,106L473,106L473,106ZM448,58L448,58L447,58L447,58L448,57L448,57L448,57L449,57L449,57L449,58L448,58ZM469,68L469,68L469,68L469,68L469,68L469,67L469,67L470,67L470,67L470,67L470,67L469,68ZM404,32L401,32L404,31L404,32ZM402,128L402,128L402,128L402,128L401,128L403,128L403,128L403,128L403,128L403,128L403,128L402,128ZM426,65L421,64L426,64L426,65L426,65ZM408,82L410,83L408,84L406,82L408,82ZM342,33L340,32L342,32L343,33L342,33ZM333,44L332,43L334,44L333,44ZM331,38L329,38L329,38L329,38L330,38L330,37L331,38L331,38L331,38L331,38ZM327,41L322,40L329,40L327,41ZM424,86L424,86L423,86L422,85L421,85L422,85L422,85L422,85L422,85L424,85L424,85L424,85L424,86ZM420,63L418,62L420,61L420,63ZM406,93L405,93L405,93L406,93L406,93L407,93L407,93L407,93L406,93ZM413,82L413,82L412,82L412,82L411,82L411,81L413,82L413,82L413,82ZM402,57L400,58L397,57L402,57ZM408,57L408,57L408,57L408,58L407,58L406,58L406,58L405,58L405,58L405,58L405,58L406,57L406,57L407,57L407,57L407,57L407,57L407,57L407,57L408,57ZM409,80L409,80L408,80L408,80L408,80L408,80L409,80L410,80L410,80L410,80L409,80ZM403,61L402,60L405,59L407,59L403,61ZM412,59L411,58L413,58L412,59ZM372,56L373,56L373,56L374,56L374,56L374,56L374,56L374,56L373,56L373,56L372,56L372,56L371,56L371,56L371,56L371,56L371,55L372,55L372,56ZM385,73L386,73L386,73L387,73L387,73L387,73L387,73L387,73L386,73L386,73L386,73L386,73L386,73L385,73L385,73L385,73L385,73L385,73L385,73L385,73L385,73L385,73L385,73L384,73L384,73L384,73L383,72L383,72L383,72L383,72L383,72L383,72L382,72L382,72L382,72L382,71L384,72L384,72L385,72L385,72L385,72L385,73L385,73L385,73ZM374,65L372,64L373,63L374,63L374,65ZM381,74L381,74L381,74L381,74L381,73L380,73L380,73L380,73L379,73L379,72L379,72L379,72L379,72L380,72L380,72L380,72L380,72L381,72L381,73L381,73L382,73L382,73L381,74L381,74ZM315,30L314,30L314,30L314,30L314,29L315,29L316,29L316,29L318,29L318,29L319,29L317,29L315,30ZM308,23L308,23L307,23L307,23L307,23L307,23L308,23L308,23L308,23L309,23L309,23L308,23ZM313,25L310,25L315,25L313,25ZM361,30L358,29L360,29L361,30ZM336,34L335,34L335,34L335,34L334,34L334,34L333,34L333,34L333,35L332,34L332,34L332,34L332,34L333,34L334,34L334,34L334,33L334,33L335,33L335,34L336,34L336,34L336,34L336,34ZM339,38L339,38L338,38L337,38L337,38L337,38L337,38L337,38L337,37L338,37L339,38L339,38L339,38L339,38ZM236,33L235,33L235,33L235,33L236,33L236,33L236,32L236,32L236,32L236,32L236,32L236,32L236,33L236,33L236,33L236,33L236,33ZM266,29L265,29L261,29L261,29L261,29L261,29L262,28L264,28L265,29L266,29L266,29L266,29L266,29ZM304,36L300,35L304,34L305,35L304,36ZM319,61L318,61L318,60L319,61ZM319,54L319,54L318,54L318,54L317,54L317,54L317,53L317,53L318,53L318,53L319,54L319,54L319,54L319,54L319,54ZM338,58L338,59L337,58L336,58L338,58ZM315,58L315,58L315,58L315,58L315,58L315,58L315,58L315,58L315,58L315,58L315,58L315,58L315,58L315,58L316,58L316,58L316,58L316,58L316,58L315,58L315,58ZM313,62L311,61L313,61L313,62ZM302,62L302,62L301,62L301,62L300,62L300,62L300,62L300,62L300,62L301,62L302,62L302,62L302,62L302,62L302,62L302,62ZM164,58L163,58L163,58L163,58L163,57L164,57L164,58L164,58L164,58ZM754,317L756,312L759,309L762,308L765,310L767,308L775,293L778,290L778,287L777,286L776,284L778,284L780,289L781,293L783,296L777,296L776,297L782,305L778,312L780,320L784,324L785,329L778,327L760,327L759,320L756,320L756,318L754,318L754,317ZM1150,277L1149,279L1150,282L1150,286L1146,288L1146,289L1143,289L1145,293L1140,292L1138,294L1134,294L1134,291L1133,292L1129,282L1132,279L1139,278L1144,280L1144,279L1145,278L1148,279L1150,277ZM1120,255L1118,255L1116,257L1112,257L1111,262L1109,262L1115,271L1116,271L1113,276L1117,281L1118,289L1114,296L1114,293L1116,289L1115,289L1114,283L1113,280L1112,281L1111,277L1111,270L1110,270L1107,266L1107,269L1106,270L1105,269L1105,270L1102,273L1101,272L1101,273L1100,273L1100,271L1099,272L1099,270L1097,272L1098,266L1096,259L1096,260L1094,259L1096,258L1095,256L1093,256L1093,257L1092,254L1091,255L1089,251L1090,251L1090,248L1093,247L1093,240L1097,240L1099,236L1098,235L1101,232L1101,230L1105,227L1108,228L1108,226L1110,222L1112,223L1113,226L1115,226L1115,229L1115,233L1110,237L1110,240L1115,240L1115,243L1118,244L1117,247L1120,248L1121,250L1125,249L1120,255ZM1098,272L1098,273L1098,272L1098,272L1098,271L1098,271L1098,271L1098,272L1098,272ZM842,346L842,347L843,348L843,349L840,353L838,354L836,346L839,347L840,345L842,346ZM724,292L709,292L709,298L707,296L701,297L698,294L699,289L702,287L703,283L707,283L707,281L708,281L710,279L712,279L717,276L721,276L722,280L725,283L724,283L724,284L729,286L729,289L724,292ZM832,168L826,168L824,171L818,170L812,171L812,169L809,167L810,165L812,163L810,162L810,160L811,159L812,160L812,161L822,161L828,159L834,161L830,166L832,168ZM1181,316L1181,319L1180,318L1180,318L1180,316L1181,316ZM1180,316L1179,317L1179,318L1179,320L1177,319L1176,318L1178,317L1180,316L1180,316ZM452,331L455,333L457,332L458,333L466,327L466,326L464,326L463,322L461,319L469,322L469,320L476,318L477,315L480,316L479,318L481,318L482,320L480,325L481,329L485,331L492,328L496,329L496,326L500,326L503,328L505,327L508,327L514,319L517,327L520,329L520,331L515,336L512,341L509,342L512,342L516,340L518,344L523,343L521,347L523,344L527,342L526,341L528,339L531,339L538,341L539,343L540,342L541,343L541,345L542,345L541,349L543,346L543,347L546,346L554,348L560,347L566,351L571,356L578,357L579,358L581,365L580,370L578,374L571,381L567,387L565,387L564,390L564,399L563,407L561,409L561,414L556,421L556,424L553,425L552,428L548,428L547,427L547,428L541,428L542,429L538,431L533,433L527,438L525,437L526,438L525,441L526,445L525,450L521,453L516,461L512,464L512,463L515,462L518,458L515,456L515,459L512,462L509,469L507,471L506,469L507,467L505,464L498,459L496,460L493,456L490,457L497,449L505,444L505,441L504,438L502,438L503,432L501,431L498,432L497,425L494,424L492,425L488,424L489,420L487,417L489,416L487,415L490,409L489,406L486,405L487,401L479,401L479,398L478,396L479,396L478,391L473,390L468,387L462,386L460,384L458,381L458,375L454,376L446,380L437,380L438,374L435,376L431,376L430,374L427,374L428,372L424,366L425,364L427,362L428,356L437,353L440,353L442,341L440,337L440,334L443,333L443,332L441,332L441,329L447,329L447,328L448,329L450,328L452,331L452,331ZM521,337L526,337L525,342L518,343L517,340L517,337L521,337ZM521,335L520,336L519,336L521,335ZM517,337L516,337L516,337L516,337L516,337L516,337L516,336L517,336L517,336L517,336L517,336L517,337ZM522,336L521,336L522,336L522,336ZM518,335L518,335L519,334L518,335ZM513,342L514,339L515,338L515,340L513,342ZM526,447L526,447L526,446L526,446L526,446L526,446L526,446L526,446L526,447L526,447ZM821,407L825,414L829,416L829,418L831,418L831,420L832,422L836,423L837,425L828,430L827,433L824,435L822,439L817,439L813,437L807,443L803,443L803,440L800,435L800,424L804,424L804,409L813,408L814,410L821,407ZM797,156L796,159L798,160L797,160L798,162L796,162L796,163L794,164L794,166L790,164L783,157L783,155L785,156L788,155L797,156ZM442,406L442,405L445,401L442,399L443,397L443,395L445,393L444,391L445,386L442,380L446,380L454,376L458,375L458,381L460,384L462,386L468,387L473,390L478,391L479,396L478,396L479,398L479,401L487,401L486,405L489,406L490,409L488,417L487,415L484,413L473,415L471,418L469,425L469,424L464,424L463,427L462,425L455,423L451,427L449,428L445,418L446,414L444,412L444,408L442,406ZM1087,225L1086,226L1087,226L1088,226L1088,227L1088,228L1088,228L1088,229L1083,229L1081,228L1080,229L1079,229L1076,229L1075,228L1075,227L1078,224L1080,223L1081,223L1081,224L1084,224L1085,224L1087,224L1087,225ZM726,311L726,300L723,293L726,290L728,290L729,287L731,286L734,289L735,294L732,300L731,300L731,311L726,311ZM363,265L363,264L365,264L366,262L367,262L367,263L367,263L368,263L367,266L367,266L367,269L364,272L364,272L363,272L363,265ZM368,264L368,264L368,264L368,264L368,263L369,263L369,263L368,264ZM369,266L368,267L368,267L368,266L369,266L369,266L369,266L369,266L369,266L369,266ZM737,130L740,130L743,131L743,133L745,135L743,136L743,138L739,137L739,135L737,136L737,135L730,132L730,132L733,131L737,130ZM847,128L843,128L842,131L823,128L817,129L814,130L815,128L813,127L816,125L814,120L823,119L822,119L823,116L827,115L826,115L826,113L832,111L844,114L843,117L847,120L847,121L851,122L845,124L847,128ZM482,284L482,284L481,283L482,283L482,284ZM1076,248L1076,243L1074,241L1075,239L1072,237L1074,235L1076,235L1072,232L1074,230L1077,232L1079,231L1079,235L1088,235L1090,236L1085,241L1085,244L1086,244L1088,241L1089,241L1091,251L1089,251L1089,253L1087,247L1086,244L1084,246L1082,242L1081,242L1082,243L1082,247L1081,249L1081,247L1080,248L1080,246L1078,249L1078,247L1077,249L1076,248ZM1085,247L1084,248L1084,246L1085,247L1085,247L1085,247ZM1083,248L1082,248L1082,245L1083,248ZM922,232L922,233L922,232L922,231L922,231L922,232ZM409,239L409,239L409,240L410,239L410,239L410,241L409,241L408,239L409,239ZM411,232L410,232L411,231L411,230L410,229L408,228L410,228L412,230L412,231L411,231L411,232ZM428,251L427,252L425,252L425,252L426,251L427,251L428,251L428,251ZM409,237L409,238L408,239L407,238L406,237L407,237L407,237L407,236L407,235L408,236L409,237ZM406,229L408,229L405,230L404,229L405,230L405,229L406,229L406,229ZM411,236L410,236L411,236L411,236L411,236ZM424,245L423,245L423,245L424,245ZM422,240L422,240L422,240L422,240ZM423,247L424,246L424,245L425,245L425,246L423,247ZM413,234L415,235L415,237L415,237L415,237L415,236L415,235L413,234L413,234L413,234ZM417,242L416,242L416,241L417,242ZM421,244L420,244L419,243L419,243L419,241L421,244ZM419,239L418,239L418,239L417,237L419,239ZM428,246L429,247L427,246L428,246ZM428,250L428,250L428,250L428,250L428,250ZM899,177L903,178L904,180L902,180L899,177ZM915,182L912,181L913,178L912,177L906,180L906,178L902,176L904,175L900,171L901,170L906,172L907,171L905,169L906,168L911,171L915,169L918,173L921,175L918,175L915,182ZM758,147L759,146L761,147L762,146L764,146L769,145L772,146L771,143L775,141L779,142L780,140L788,141L789,144L788,145L786,145L787,146L786,148L784,149L778,150L770,149L769,148L761,149L758,147ZM1293,384L1295,393L1298,393L1301,396L1302,402L1304,404L1304,409L1306,412L1315,417L1315,418L1318,422L1319,426L1320,426L1320,425L1322,426L1322,425L1323,430L1327,432L1333,440L1332,445L1334,451L1332,462L1330,466L1325,470L1323,476L1321,479L1320,486L1312,488L1307,491L1305,491L1306,491L1306,493L1302,490L1302,489L1300,490L1299,489L1300,488L1300,488L1294,491L1290,490L1286,489L1282,488L1279,485L1279,481L1276,478L1277,478L1277,478L1273,478L1274,476L1272,473L1271,477L1268,477L1268,476L1270,476L1270,473L1272,470L1271,466L1269,471L1266,472L1264,475L1264,476L1263,476L1260,474L1262,474L1261,472L1259,469L1257,469L1257,466L1245,462L1236,463L1229,465L1224,465L1217,468L1214,472L1199,472L1191,476L1186,476L1180,473L1180,470L1181,471L1183,469L1183,463L1180,458L1179,453L1173,441L1175,442L1174,438L1175,441L1177,441L1174,434L1176,424L1177,426L1179,423L1187,419L1190,419L1196,416L1204,414L1209,408L1209,405L1212,402L1214,406L1214,404L1215,404L1214,402L1214,401L1219,402L1218,401L1219,399L1218,398L1219,397L1220,398L1219,397L1221,396L1221,395L1223,393L1223,394L1224,394L1224,392L1226,393L1228,391L1230,392L1233,395L1232,397L1234,395L1239,397L1239,395L1238,394L1242,386L1243,386L1245,384L1246,385L1251,384L1251,383L1248,382L1248,381L1260,385L1264,383L1263,385L1264,386L1266,384L1268,385L1266,389L1264,389L1264,392L1262,396L1273,403L1276,404L1277,405L1280,407L1282,406L1286,400L1287,396L1286,391L1286,388L1288,387L1287,385L1289,380L1290,379L1291,383L1293,384ZM1332,439L1332,439L1332,439L1332,438L1332,438L1332,437L1332,437L1332,437L1333,436L1333,436L1333,436L1333,435L1333,435L1333,435L1333,435L1333,435L1333,435L1333,436L1333,436L1333,436L1333,438L1332,439L1332,439ZM1278,402L1277,403L1277,402L1278,402L1278,402ZM1267,391L1268,393L1265,393L1267,391ZM1242,383L1240,383L1241,381L1242,383ZM1242,382L1245,381L1246,382L1244,384L1242,382L1241,381L1242,382ZM1173,440L1173,440L1172,439L1172,438L1172,438L1172,438L1172,439L1173,440L1173,440L1173,440L1173,440ZM1270,479L1272,479L1270,480L1266,480L1269,478L1270,479ZM1266,382L1266,382L1266,382L1266,381L1267,381L1267,381L1267,381L1267,380L1267,380L1267,380L1267,381L1266,382ZM1300,499L1305,501L1313,499L1313,505L1313,504L1312,505L1312,509L1309,507L1307,510L1304,510L1305,509L1302,508L1301,505L1302,505L1299,502L1299,499L1300,499ZM1296,496L1296,494L1297,496L1296,496ZM1312,495L1313,497L1311,495L1312,495ZM1313,497L1314,498L1312,498L1313,497ZM1015,549L1014,549L1014,549L1014,549L1013,548L1013,548L1013,548L1013,548L1013,548L1014,548L1014,548L1015,548L1015,548L1015,549L1015,549ZM899,177L895,175L895,173L894,172L900,171L902,173L902,173L904,175L902,176L906,178L906,180L904,180L903,178L899,177ZM490,457L487,464L486,473L491,477L490,480L493,482L493,484L490,488L487,490L476,492L471,491L472,493L470,500L466,501L460,499L460,504L462,506L465,504L466,507L464,508L462,506L460,507L463,508L459,510L457,516L452,517L450,520L450,522L453,524L457,525L457,526L455,527L457,528L450,532L448,536L447,536L445,535L444,536L446,537L444,538L443,540L444,542L442,542L444,543L446,545L432,544L430,542L431,539L427,539L426,534L430,531L431,529L430,528L433,523L433,518L435,517L432,515L435,514L433,514L433,509L431,508L432,505L433,504L432,499L434,492L437,490L435,483L438,480L438,477L441,473L441,469L440,469L438,461L441,457L440,453L441,450L445,445L447,444L446,442L446,435L451,432L452,428L451,427L455,423L462,425L463,427L464,424L469,424L476,431L489,437L486,445L497,446L501,443L502,438L504,438L505,441L505,444L497,449L490,457ZM445,555L445,547L447,548L446,549L451,552L459,555L454,556L445,555ZM462,555L465,555L461,556L462,555ZM772,355L770,356L770,359L769,359L768,356L771,354L772,355ZM816,379L816,388L808,388L808,401L814,407L803,408L796,407L794,406L776,406L772,404L767,405L767,399L770,390L774,385L775,380L772,372L774,369L769,360L773,359L786,360L790,368L797,368L798,365L800,364L802,364L802,365L807,365L807,374L809,377L809,380L816,379ZM754,188L753,190L753,197L750,201L753,206L756,208L758,215L757,216L759,219L760,229L758,231L761,238L766,239L768,242L750,253L743,258L733,260L733,257L727,255L725,252L685,227L685,221L687,220L691,218L698,216L700,214L705,212L705,209L709,208L715,208L716,206L713,203L713,197L711,196L725,190L735,188L741,189L746,188L754,188ZM797,169L797,167L799,165L802,167L802,171L804,174L801,177L797,174L798,169L797,169ZM986,187L992,188L996,187L997,188L998,186L1001,186L1001,184L1004,182L1006,184L1006,187L1007,189L1014,186L1020,187L1016,189L1009,189L1005,192L1006,195L1004,198L1004,200L1000,200L1001,203L998,204L997,208L995,209L993,209L990,211L987,211L985,213L985,217L976,218L970,218L963,217L967,212L967,210L963,210L962,204L964,202L962,201L962,200L964,199L963,198L965,194L971,195L972,194L973,193L978,191L979,187L982,187L983,186L986,187ZM1028,196L1027,193L1031,194L1028,196ZM1437,370L1437,370L1437,370L1437,370L1437,370L1437,370L1437,370L1437,370L1437,370L1437,370Z";
+var TAIWAN_PATH = "M1204,246L1203,248L1203,248L1202,247L1201,246L1200,244L1201,241L1204,236L1206,235L1208,236L1207,237L1207,238L1206,243L1204,246ZM1194,238L1194,238L1193,238L1194,238Z";
+
+/* ===== 工具 ===== */
+function $(s){return document.querySelector(s)}
+function pad(n){return (n<10?"0":"")+n}
+function offLabel(off){
+  var sign = off<0 ? "−" : "+";
+  var a = Math.abs(off), h = Math.floor(a/60), m = a%60;
+  if(off===0) return "UTC±0";
+  return "UTC"+sign+h+(m?":"+pad(m):"");
+}
+/* 城市顯示格式「國家-城市」（例如中國-北京、台灣-台北）；
+   資料裡的國家欄位有些是地區（如美國夏威夷），顯示時用真正的國家名。
+   國家與城市同名（新加坡）只寫一次。 */
+var COUNTRY_DISPLAY = {"貝克島":"美國","檀香山":"美國","帕皮提":"法屬玻里尼西亞",
+  "泰奧哈埃":"法屬玻里尼西亞","安克拉治":"美國","鳳凰城":"美國",
+  "聖約翰斯":"加拿大","南喬治亞島":"英國","蓬塔德爾加達":"葡萄牙",
+  "聖誕島":"吉里巴斯"};
+function displayCountry(name, country){ return COUNTRY_DISPLAY[name] || country; }
+function cityLabel(name, country){
+  var dc = displayCountry(name, country);
+  return dc===name ? name : dc+"-"+name;
+}
+/* 該區代表城市（右上時鐘、選單同步、時間播報的當地時間用它）：
+   通常是列表第一個；+8 台北排第一先唸，代表城市仍是北京（hero 欄位指定），
+   右上時鐘才不會和左邊的台北時鐘重複。 */
+function heroCity(z){
+  if(z.hero){
+    var h=z.cities.filter(function(c){return c[0]===z.hero})[0];
+    if(h) return h;
+  }
+  return z.cities[0];
+}
+/* 該區實際顯示／播報的城市列表（地圖標籤、詳情列、語音共用同一份）：
+   從選單選的城市若不在名單裡，排到最前面，並把名單裡同一個國家的
+   城市換掉、總數仍至多 5 個——這樣不管從哪裡選，
+   同一時區同一個國家永遠只出現一次。 */
+function zoneCityList(z){
+  var focus=(selectedCity && selectedCity.off===z.off)?selectedCity:null;
+  if(!focus || z.cities.some(function(c){return c[0]===focus.name}))
+    return z.cities.slice();
+  var fc=displayCountry(focus.name, focus.country);
+  var rest=z.cities.filter(function(c){
+    return displayCountry(c[0],c[1])!==fc;
+  });
+  return [[focus.name,focus.country,focus.tz,focus.lon,focus.lat]]
+    .concat(rest).slice(0,5);
+}
+function x(lon){return (lon+187.5)*4}
+function markerLon(z,c){return z.off>=765 ? c[3]+360 : c[3]}
+function y(lat){return (84-lat)*4}
+var BAND_COLORS = ["#6fa8cf","#7fbf8e","#eec25e","#e08e8e","#a793d6","#63b8ab"];
+function bandColor(off){
+  var idx = Math.round(off/60);
+  return BAND_COLORS[((idx%6)+6)%6];
+}
+/* 某 IANA 時區在指定時刻的實際偏移（分鐘，含夏令時間） */
+function actualOffset(tz, date){
+  try{
+    var parts = new Intl.DateTimeFormat("en-US",{timeZone:tz,hour12:false,
+      year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})
+      .formatToParts(date);
+    var o={}; parts.forEach(function(p){o[p.type]=p.value});
+    var asUTC = Date.UTC(+o.year,+o.month-1,+o.day,(+o.hour)%24,+o.minute,+o.second);
+    return Math.round((asUTC - date.getTime())/60000);
+  }catch(e){ return null; }
+}
+function fmtInTz(tz, date){
+  try{
+    var t = new Intl.DateTimeFormat("zh-TW",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:false}).format(date);
+    var d = new Intl.DateTimeFormat("zh-TW",{timeZone:tz,month:"numeric",day:"numeric",weekday:"short"}).format(date);
+    return {time:t.replace(/^24:/,"00:"), date:d};
+  }catch(e){ return {time:"--:--",date:""}; }
+}
+/* 依標準時差換算的時間 */
+function stdTime(off, date){
+  var t = new Date(date.getTime() + off*60000);
+  var wd = ["週日","週一","週二","週三","週四","週五","週六"][t.getUTCDay()];
+  return {time:pad(t.getUTCHours())+":"+pad(t.getUTCMinutes()),
+          date:(t.getUTCMonth()+1)+"月"+t.getUTCDate()+"日 "+wd};
+}
+function diffText(off){
+  var d = off - 480;
+  if(d===0) return "和台灣同一時間";
+  var a=Math.abs(d), h=Math.floor(a/60), m=a%60;
+  var s = (h?h+" 小時":"")+(m?(h?" ":"")+m+" 分鐘":"");
+  return "比台灣"+(d>0?"快 ":"慢 ")+s;
+}
+
+/* 半小時 / 45 分鐘時區標籤：[偏移分鐘, 文字, 經度, 緯度] */
+var FRAC_CHIPS = [[-210,"−3:30",-52,41],[210,"+3:30",41,19],[270,"+4:30",63,27],
+  [330,"+5:30",80,11],[345,"+5:45",95,34.5],[390,"+6:30",92,0],
+  [570,"+9:30",140,-23.5]];
+
+/* ===== 地圖 ===== */
+var selected = null; /* 一開始不選任何時區，地圖保持簡潔；點色帶後才顯示城市 */
+var selectedCity = null; /* 從上方選單選的城市；點色帶／卡片時回到該區代表城市 */
+var speakingCity = null; /* 語音正唸到的城市（地圖標籤與詳情列同步亮起） */
+function buildMap(){
+  var W=1620,H=576,s="";
+  s+='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="世界地圖，色帶標示 UTC−12 到 UTC+14 各時區，台北在 UTC+8">';
+  s+='<defs><clipPath id="mapclip"><rect x="0" y="0" width="'+W+'" height="'+H+'"/></clipPath></defs>';
+  /* 時區色帶：UTC-12 到 UTC+14 依序排列，每帶 15 度經度 */
+  for(var off=-720; off<=840; off+=60){
+    var bx = x(off/60*15-7.5);
+    s+='<rect class="band" x="'+bx+'" y="0" width="60" height="'+H+'" fill="'+bandColor(off)+'"/>';
+  }
+  /* 經緯線 */
+  for(var lon=-180; lon<=210; lon+=15)
+    s+='<line class="grat" x1="'+x(lon)+'" y1="0" x2="'+x(lon)+'" y2="'+H+'" stroke-width="1" opacity=".35"/>';
+  [60,30,0,-30].forEach(function(lat){
+    s+='<line class="grat" x1="0" y1="'+y(lat)+'" x2="'+W+'" y2="'+y(lat)+'" stroke-width="1" opacity=".28" stroke-dasharray="5 7"/>';
+  });
+  /* 陸地 */
+  s+='<g clip-path="url(#mapclip)">';
+  [-1410,30,1470].forEach(function(dx){
+    s+='<path class="landpath" transform="translate('+dx+',0)" d="'+WORLD_PATH+'" stroke-width="1.6"/>';
+  });
+  s+='<path class="taiwanpath" transform="translate(30,0)" d="'+TAIWAN_PATH+'" stroke-width="2.5"/>';
+  s+='</g>';
+  /* 選取色帶外框（由 JS 更新，一開始隱藏） */
+  s+='<rect id="selBand" class="selband" y="0" height="'+H+'" stroke-width="5" pointer-events="none" style="display:none"/>';
+  /* 色帶可點區 */
+  for(var o2=-720; o2<=840; o2+=60){
+    s+='<rect class="bandhit" data-off="'+o2+'" x="'+x(o2/60*15-7.5)+'" y="0" width="60" height="'+H+'" fill="transparent" style="cursor:pointer"><title>'+offLabel(o2)+'</title></rect>';
+  }
+  /* 上方偏移數字 */
+  for(var o3=-720; o3<=840; o3+=60){
+    var lab = o3===0 ? "0" : (o3>0?"+":"−")+Math.abs(o3/60);
+    s+='<text class="bandnum" x="'+x(o3/60*15)+'" y="34">'+lab+'</text>';
+  }
+  s+='<text class="bandnum" x="'+x(0)+'" y="'+(H-14)+'">UTC</text>';
+  /* 半小時 / 45 分鐘標籤（放在鄰近海域或空地，點它選該時區） */
+  FRAC_CHIPS.forEach(function(p){
+    var cx=x(p[2]), cy=y(p[3]);
+    s+='<g class="marker" data-off="'+p[0]+'"><rect class="fracchip" x="'+(cx-40)+'" y="'+(cy-16)+'" width="80" height="32" rx="16"/>'
+      +'<text class="offchip" x="'+cx+'" y="'+(cy+8)+'">'+p[1]+'</text></g>';
+  });
+  /* 城市圖層：一開始空白，點選時區後才顯示該區城市（見 renderMapCities） */
+  s+='<g id="cityLayer"></g>';
+  s+='</svg>';
+  $("#mapinner").innerHTML=s;
+  /* 點擊：色帶與半小時標籤 */
+  $("#mapinner").querySelectorAll(".bandhit,.marker").forEach(function(el){
+    el.addEventListener("click",function(){
+      selectZone(+el.getAttribute("data-off"), false);
+    });
+  });
+  updateSelBand();
+}
+function updateSelBand(){
+  var r=document.getElementById("selBand"); if(!r) return;
+  if(selected===null){ r.style.display="none"; }
+  else{
+    var frac = selected%60!==0;
+    r.style.display="";
+    r.setAttribute("x",x(selected/60*15-(frac?3.75:7.5)));
+    r.setAttribute("width",frac?30:60);
+  }
+  document.querySelectorAll(".marker").forEach(function(m){
+    m.classList.toggle("on", +m.getAttribute("data-off")===selected);
+  });
+}
+
+/* 顯示所選時區的城市（至多 5 個）：圓點 + 名稱標籤。
+   標籤位置逐一試候選方位，避開已放標籤、半小時標籤與其他城市圓點，名稱不重疊；
+   標籤離圓點較遠時畫一條引線。 */
+function renderMapCities(){
+  var layer=document.getElementById("cityLayer"); if(!layer) return;
+  var z=ZONES.filter(function(v){return v.off===selected})[0];
+  if(!z){ layer.innerHTML=""; return; }
+  var W=1620,H=576;
+  /* 從選單選的城市若不在該區名單裡，把它放進來並標為主角
+     （同國家的城市換掉、仍至多 5 個，見 zoneCityList） */
+  var focus=(selectedCity && selectedCity.off===z.off)?selectedCity:null;
+  var list=zoneCityList(z);
+  /* 標籤是「國家-城市」比較長：依最長標籤縮小字級，維持不重疊、畫面簡潔 */
+  var labels=list.map(function(c){
+    return (c[0]==="台北"?"★":"")+cityLabel(c[0],c[1]);
+  });
+  var maxLen=Math.max.apply(null, labels.map(function(s){return s.length}));
+  var FONT = maxLen>=11?24 : maxLen>=9?26 : maxLen>=7?28 : maxLen>=5?30 : 33;
+  var PILL_H = FONT+13;
+  var pts=list.map(function(c,i){
+    var label=labels[i];
+    return {c:c, i:i, hero:focus?c[0]===focus.name:i===0, label:label,
+            cx:x(markerLon(z,c)), cy:y(c[4]), w:label.length*FONT+28};
+  });
+  /* 障礙物：半小時標籤的範圍 */
+  var placed=FRAC_CHIPS.map(function(p){
+    return {x1:x(p[2])-40,y1:y(p[3])-16,x2:x(p[2])+40,y2:y(p[3])+16,pad:2};
+  });
+  function overlap(a,b){
+    return a.x1-b.pad<b.x2 && a.x2+b.pad>b.x1 && a.y1-b.pad<b.y2 && a.y2+b.pad>b.y1;
+  }
+  pts.forEach(function(p){
+    var cands=[];
+    [10,36,68,108,156,212].forEach(function(gap){
+      [0,-24,24,-46,46,-70,70,-92,92,-116,116,-138,138,-162,162,-184,184].forEach(function(dy){
+        cands.push({dx:p.w/2+gap,dy:dy,side:1});
+        cands.push({dx:-(p.w/2+gap),dy:dy,side:-1});
+      });
+    });
+    [-46,46,-92,92,-138,138,-184,184].forEach(function(dy){
+      cands.push({dx:0,dy:dy,side:0});
+    });
+    var prefer = p.cx<W*0.16 ? 1 : (p.cx>W*0.84 ? -1 : 1);
+    cands.forEach(function(cd){
+      cd.score=Math.hypot(cd.dx,cd.dy)
+        + (cd.side===0?20:(cd.side===prefer?0:25));
+      cd.x=p.cx+cd.dx; cd.y=p.cy+cd.dy;
+      cd.box={x1:cd.x-p.w/2,y1:cd.y-PILL_H/2,x2:cd.x+p.w/2,y2:cd.y+PILL_H/2,pad:3};
+    });
+    cands.sort(function(a,b){return a.score-b.score});
+    var best=null,bestBad=Infinity;
+    for(var k=0;k<cands.length;k++){
+      var cd=cands[k],b=cd.box;
+      if(b.x1<4||b.x2>W-4||b.y1<46||b.y2>H-4) continue;
+      var bad=0;
+      placed.forEach(function(o){ if(overlap(b,o)) bad+=1000; });
+      pts.forEach(function(q){
+        if(q!==p && q.cx>b.x1-8 && q.cx<b.x2+8 && q.cy>b.y1-8 && q.cy<b.y2+8) bad+=1000;
+      });
+      if(bad===0){ best=cd; break; }
+      if(bad<bestBad){ bestBad=bad; best=cd; }
+    }
+    if(!best) best=cands[0];
+    p.lx=best.x; p.ly=best.y; p.box=best.box;
+    placed.push(best.box);
+  });
+  var s="";
+  /* 引線（標籤離圓點較遠時） */
+  pts.forEach(function(p){
+    var nx=Math.max(p.box.x1,Math.min(p.box.x2,p.cx));
+    var ny=Math.max(p.box.y1,Math.min(p.box.y2,p.cy));
+    if(Math.hypot(p.cx-nx,p.cy-ny)>18)
+      s+='<line class="leader" x1="'+p.cx+'" y1="'+p.cy+'" x2="'+nx+'" y2="'+ny+'"/>';
+  });
+  /* 主角城市最後畫，圓點與標籤不被鄰近城市蓋住 */
+  var draw=pts.slice().sort(function(a,b){return (a.hero?1:0)-(b.hero?1:0)});
+  draw.forEach(function(p){
+    if(p.c[0]==="台北")
+      s+='<circle class="pulse" cx="'+p.cx+'" cy="'+p.cy+'" r="18"/>';
+    s+='<circle class="citydot" cx="'+p.cx+'" cy="'+p.cy+'" r="'+(p.hero?11:8.5)+'">'
+      +'<title>'+cityLabel(p.c[0],p.c[1])+' '+offLabel(z.off)+'</title></circle>';
+  });
+  draw.forEach(function(p){
+    var spk=(p.c[0]===speakingCity)?' speaking':'';
+    s+='<rect class="labelpill'+(p.hero?' hero':'')+spk+'" data-city="'+p.c[0]+'" x="'+p.box.x1+'" y="'+p.box.y1
+      +'" width="'+p.w+'" height="'+PILL_H+'" rx="'+(PILL_H/2)+'"/>'
+      +'<text class="citylab'+(p.hero?' hero':'')+spk+'" data-city="'+p.c[0]+'" style="font-size:'+FONT+'px" x="'+p.lx+'" y="'+(p.ly+FONT*0.36)+'">'
+      +p.label+'</text>';
+  });
+  layer.innerHTML=s;
+}
+
+/* ===== 卡片列表 ===== */
+function buildCards(){
+  var g=$("#grid"), html="";
+  ZONES.forEach(function(z){
+    var cities=z.cities.map(function(c){return c[0]}).join("、");
+    var search=(offLabel(z.off)+" "+z.name+" "+z.region+" "+
+      z.cities.map(function(c){return c[0]+" "+c[1]}).join(" ")).toLowerCase();
+    html+='<button type="button" class="card'+(z.taiwan?" taiwan":"")+'" data-off="'+z.off+'" data-search="'+search.replace(/"/g,"")+'">'
+      +'<span class="swatch" style="background:'+bandColor(z.off)+'"></span>'
+      +'<div class="off">'+offLabel(z.off)+(z.taiwan?'<span class="twtag">★ 台灣</span>':"")+'</div>'
+      +'<div class="zn">'+z.name+'</div>'
+      +'<div class="tm"><span data-stdtime="'+z.off+'">--:--</span><span class="d" data-stddate="'+z.off+'"></span></div>'
+      +'<div class="cities">'+cities+'</div>'
+      +'<div class="vs">'+diffText(z.off)+' · '+z.region+'</div>'
+      +'</button>';
+  });
+  html+='<div class="noresult" id="noresult" hidden>找不到符合的城市或國家，換個關鍵字試試。</div>';
+  g.innerHTML=html;
+  g.querySelectorAll(".card").forEach(function(card){
+    card.addEventListener("click",function(){
+      selectZone(+card.getAttribute("data-off"), true);
+    });
+  });
+}
+
+/* ===== 詳情 ===== */
+function renderDetail(now){
+  var z=ZONES.filter(function(v){return v.off===selected})[0];
+  if(!z){
+    $("#detail").innerHTML='<div class="prompt">點一個時區</div>'
+      +'<div class="promptsub">點地圖上的色帶（例如 +9 東京那一條），'
+      +'或用上方選單選一個城市，這裡會顯示該時區的代表城市和當地時間，'
+      +'也會依序唸出城市名稱，再播報「這裡的時間是幾點幾分」。'
+      +'也可以點下方的時區卡片。</div>';
+    return;
+  }
+  var st=stdTime(z.off, now);
+  /* 從選單選的城市若不在名單裡，補進列表最上方（同國家換掉、至多 5 個） */
+  var focus=(selectedCity && selectedCity.off===z.off)?selectedCity:null;
+  var list=zoneCityList(z);
+  var rows=list.map(function(c,i){
+    var f=fmtInTz(c[2], now);
+    var ao=actualOffset(c[2], now);
+    var dst=(ao!==null && ao!==z.off)
+      ? '<span class="dstbadge">夏令時間 '+offLabel(ao)+'</span>' : "";
+    /* 標籤：所選城市／★台灣／代表城市（右上時鐘那個） */
+    var hero=(focus && c[0]===focus.name)
+      ? '<span class="herobadge">所選城市</span>'
+      : c[0]==="台北" ? '<span class="herobadge">★ 台灣</span>'
+      : (!focus && z.cities.length>1 && c[0]===heroCity(z)[0])
+        ? '<span class="herobadge">代表城市</span>' : "";
+    return '<div class="cityrow'+(c[0]===speakingCity?" speaking":"")+'" data-city="'+c[0]+'"><div><span class="cn">'+cityLabel(c[0],c[1])+'</span>'+hero+dst+'</div>'
+      +'<div class="ct"><span class="hh">'+f.time+'</span><span class="dd">'+f.date+'</span></div></div>';
+  }).join("");
+  $("#detail").innerHTML=
+    '<div class="off">'+offLabel(z.off)+(z.taiwan?'<span class="tw">★ 台灣在這裡</span>':"")+'</div>'
+    +'<div class="zname">'+z.name+'</div>'
+    +'<div class="diff">'+diffText(z.off)+' · '+z.region+'</div>'
+    +'<div class="stdtime"><span class="t">'+st.time+'</span><span class="l">依標準時差 '+offLabel(z.off)+'<br>'+st.date+'</span></div>'
+    +'<h3>代表城市 · 當地時間</h3>'+rows
+    +(z.note?'<div class="note">'+z.note+'</div>':"")
+    +'<div class="note">城市時間已含當地夏令時間（如有實施）。</div>';
+}
+
+function cityKey(off,name){return off+"|"+name}
+function selectZone(off, scrollDetail, city){
+  selected=off;
+  selectedCity=city||null;
+  document.querySelectorAll(".card").forEach(function(c){
+    c.classList.toggle("on", +c.getAttribute("data-off")===off);
+  });
+  /* 選單跟著同步：選城市時顯示該城市，點色帶／卡片時顯示該區代表城市
+     （每個時區的代表城市都在選單裡：不是30大，就是補上的代表城市） */
+  var z=ZONES.filter(function(v){return v.off===off})[0];
+  var sel=$("#citySelect");
+  if(sel && z) sel.value=cityKey(off, selectedCity?selectedCity.name:heroCity(z)[0]);
+  updateSelBand();
+  renderMapCities();
+  renderDetail(new Date());
+  updateHeroClock(new Date());
+  if(scrollDetail && window.innerWidth<980){
+    $("#detail").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  /* 依序唸出所列城市，接著播報「這裡的時間是幾點幾分」 */
+  if(z) speakZone(z);
+}
+function clearSelection(){
+  stopSpeech();
+  selected=null;
+  selectedCity=null;
+  document.querySelectorAll(".card").forEach(function(c){c.classList.remove("on")});
+  var sel=$("#citySelect");
+  if(sel) sel.value="";
+  updateSelBand();
+  renderMapCities();
+  renderDetail(new Date());
+  updateHeroClock(new Date());
+  updateVoiceBtn();
+}
+
+/* ===== 上方城市選擇選單 ===== */
+var MENU_CITIES={};
+function initCityPicker(){
+  var sel=$("#citySelect");
+  if(!sel) return;
+  var covered={};
+  TOP30_CITIES.forEach(function(c){covered[c.off]=true});
+  function addOption(group,c){
+    var key=cityKey(c.off,c.name);
+    MENU_CITIES[key]=c;
+    var o=document.createElement("option");
+    o.value=key;
+    o.textContent=cityLabel(c.name,c.country)+" · "+offLabel(c.off);
+    group.appendChild(o);
+  }
+  var g1=document.createElement("optgroup");
+  g1.label="世界30大城市";
+  TOP30_CITIES.forEach(function(c){addOption(g1,c)});
+  sel.appendChild(g1);
+  /* 沒有30大城市的時區：補上該區代表城市（依時區由西到東） */
+  var g2=document.createElement("optgroup");
+  g2.label="其他時區代表城市";
+  ZONES.forEach(function(z){
+    if(covered[z.off]) return;
+    var c=heroCity(z);
+    addOption(g2,{name:c[0],country:c[1],tz:c[2],lon:c[3],lat:c[4],off:z.off});
+  });
+  sel.appendChild(g2);
+  sel.addEventListener("change",function(){
+    var c=MENU_CITIES[sel.value];
+    if(c) selectZone(c.off, false, c);
+    else clearSelection();
+  });
+}
+
+/* ===== 搜尋 ===== */
+function initSearch(){
+  var input=$("#q");
+  input.addEventListener("input",function(){
+    var q=input.value.trim().toLowerCase(), shown=0;
+    document.querySelectorAll(".card").forEach(function(c){
+      var hit=!q || c.getAttribute("data-search").indexOf(q)>=0;
+      c.style.display=hit?"":"none";
+      if(hit)shown++;
+    });
+    $("#noresult").hidden=shown>0;
+    $("#qcount").textContent=q?("找到 "+shown+" 個時區"):"";
+  });
+  input.addEventListener("keydown",function(e){
+    if(e.key!=="Enter")return;
+    var first=document.querySelector('.card:not([style*="none"])');
+    if(first) selectZone(+first.getAttribute("data-off"), true);
+  });
+}
+
+/* ===== 圓形指針時鐘（只有時針與分針，沒有秒針） =====
+   和旁邊的數位時間顯示同一個時間，方便小孩對照。 */
+function buildAnalog(svg){
+  var s='<circle class="face" cx="32" cy="32" r="30"/>';
+  for(var i=0;i<12;i++){
+    var a=i*Math.PI/6, x1=32+Math.sin(a)*27.5, y1=32-Math.cos(a)*27.5,
+        x2=32+Math.sin(a)*24, y2=32-Math.cos(a)*24;
+    s+='<line class="tick" x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)
+      +'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'"/>';
+  }
+  s+='<text class="num" x="32" y="16">12</text>'
+    +'<text class="num" x="50" y="36">3</text>'
+    +'<text class="num" x="32" y="55">6</text>'
+    +'<text class="num" x="14" y="36">9</text>'
+    +'<g class="hands" style="display:none">'
+    +'<line class="hh" x1="32" y1="32" x2="32" y2="18"/>'
+    +'<line class="mh" x1="32" y1="32" x2="32" y2="10.5"/>'
+    +'<circle class="pin" cx="32" cy="32" r="3"/></g>';
+  svg.innerHTML=s;
+}
+/* hh:mm（24 小時制字串）→ 指針角度；傳 null 則把指針藏起來 */
+function setAnalog(id, hhmm){
+  var svg=document.getElementById(id); if(!svg) return;
+  var hands=svg.querySelector(".hands"); if(!hands) return;
+  if(!hhmm){ hands.style.display="none"; svg.classList.add("idle"); return; }
+  var p=hhmm.split(":"), h=+p[0], m=+p[1];
+  hands.style.display="";
+  svg.classList.remove("idle");
+  svg.querySelector(".hh").setAttribute("transform",
+    "rotate("+(((h%12)+m/60)*30)+" 32 32)");
+  svg.querySelector(".mh").setAttribute("transform",
+    "rotate("+(m*6)+" 32 32)");
+}
+
+/* ===== 語音播報 =====
+   預錄女聲（不用裝置內建朗讀，App／舊 iPad 裡才有聲音）：
+   點選時區後依序唸出所列城市（+8 先唸台灣-台北），接著播報
+   「這裡的時間是幾點幾分」（不唸秒）。
+   唸到哪個城市，地圖標籤與詳情列就亮起哪個。
+   城市句與時間句都用台灣地圖已獲認可的同一位
+   女聲（Brisk Skate）加台灣中文（zh_TW）設定、語速 110
+   （一般說話再快一點）錄製；每一句都是整句一次錄好（批次唸
+   清單再依句間停頓切分，不逐音節剪接），易誤唸地名在錄音稿
+   用同音字強制台灣唸法，畫面文字不變。日本、東京、韓國、
+   首爾、北韓都在中文清單語境裡整句唸，不混日語／韓語。
+   已修正的台灣唸法（都在下面的合併音檔裡，不要退回舊錄音）：
+   俄羅斯的「俄」唸 ㄜˋ（同「餓」）、海參崴的「崴」唸 ㄨㄟ
+   （同「威」）；「亞」唸 ㄧㄚˇ（同「雅」，含亞的 19 段）；
+   法國／法屬的「法」唸四聲 ㄈㄚˋ；分鐘的二唸「二」不唸
+   「兩」（十二分，不是十兩分；小時的「兩點」是正確唸法）；
+   札幌 ㄓㄚˊㄏㄨㄤˇ、平壤 ㄆㄧㄥˊㄖㄤˇ。
+   其餘國家-城市名稱已全面檢視台灣與中國聲調唸法不同的字
+   （俄、崴、亞、法之外），沒有其他需要同音字修正的。
+
+   音檔合併打包（assets/voice3/，共 63 檔；舊版 116 段城市句
+   ＋1,440 段時間句個別檔案使總檔案數 1,824 超過發布上限
+   500，個別檔案已刪除，內容全數合併進下列檔案）：
+   - 城市：c_*.mp3 共 39 檔，每檔是一個時區實際播報的整串
+     城市（36 個時區預設順序＋選單選拉哥斯／金夏沙／胡志明市
+     時的 3 種變體順序）。城市之間 0.1 秒停頓直接烘進音檔，
+     播放中途不換檔、不 seek，流暢度與逐段播放時相同。
+     CITY_SEQ 以「城市名、城市名…」為鍵，值是檔名與每城的
+     [城市, 語音開始秒, 語音結束秒]，亮起順序依此索引。
+   - 時間句：t_h00.mp3～t_h23.mp3 共 24 檔，每檔是該小時
+     60 個完整時間句（「這裡的時間是下午三點十二分」整句
+     連續、播放中途不換檔，幾點接幾分不頓），句與句之間
+     留約 0.48 秒靜音避免串音。TIME_IDX[小時][分鐘] 是
+     [語音開始秒, 語音結束秒]；播放時 seek 到開始前 70ms
+     （落在靜音段）、結束後 90ms 停下，並檢查 seek 落點，
+     太晚就往前修正一次，絕不從檔案開頭誤播別的分鐘。
+   - 格式一律 MP3 CBR 單聲道 24kHz 含 Xing 標頭（城市
+     96kbps、時間 32kbps，與原時間句相同），舊 iPad
+     （iPadOS 16.7.16 Safari）seek 精確、載入快；每檔
+     最大約 0.63MB。城市播報期間先預載該小時的時間檔，
+     城市接時間句盡量短。
+   - 日後若要修某一段唸法：依索引從合併檔切出該段
+     （開始前 20ms 到結束後 20ms），換上新錄音後以相同
+     格式與段間靜音重新串接該檔，並更新索引秒數。
+
+   播放方式（實機驗證過有聲音的做法，不要改成 Web Audio）：
+   只用單一音訊元件，點選當下在使用者手勢內直接 play()
+   城市整串檔，ended 後換時間 sprite 檔、seek 到該分鐘
+   播完即停。曾改成 Web Audio 整串預載解碼排程，iPhone
+   App 內完全聽不到聲音，已退回。快速連點／停止後再點都
+   先 stopSpeech() 換 token，舊段的事件一律不理。 */
+var CITY_SEQ = {
+"貝克島":["c_m720.mp3",[["貝克島",0.02,1.0]]],
+"帕果帕果、阿洛菲":["c_m660.mp3",[["帕果帕果",0.02,1.505],["阿洛菲",1.605,2.58]]],
+"檀香山、帕皮提、阿瓦魯阿":["c_m600.mp3",[["檀香山",0.02,0.945],["帕皮提",1.045,2.755],["阿瓦魯阿",2.855,4.17]]],
+"泰奧哈埃":["c_m570.mp3",[["泰奧哈埃",0.02,1.76]]],
+"安克拉治":["c_m540.mp3",[["安克拉治",0.02,1.02]]],
+"洛杉磯、溫哥華、提華納":["c_m480.mp3",[["洛杉磯",0.02,0.97],["溫哥華",1.07,2.025],["提華納",2.125,3.165]]],
+"鳳凰城、卡加利、馬薩特蘭":["c_m420.mp3",[["鳳凰城",0.02,0.92],["卡加利",1.02,1.99],["馬薩特蘭",2.09,3.325]]],
+"墨西哥城、芝加哥、瓜地馬拉市、溫尼伯、聖薩爾瓦多":["c_m360.mp3",[["墨西哥城",0.02,1.23],["芝加哥",1.33,2.21],["瓜地馬拉市",2.31,3.895],["溫尼伯",3.995,5.105],["聖薩爾瓦多",5.205,6.755]]],
+"紐約、多倫多、哈瓦那、波哥大、利馬":["c_m300.mp3",[["紐約",0.02,1.03],["多倫多",1.13,2.175],["哈瓦那",2.275,3.18],["波哥大",3.28,4.26],["利馬",4.36,5.155]]],
+"聖地牙哥、卡拉卡斯、拉巴斯、聖多明哥、聖胡安":["c_m240.mp3",[["聖地牙哥",0.02,1.13],["卡拉卡斯",1.23,2.69],["拉巴斯",2.79,3.865],["聖多明哥",3.965,5.325],["聖胡安",5.425,6.6]]],
+"聖約翰斯":["c_m210.mp3",[["聖約翰斯",0.02,1.21]]],
+"聖保羅、布宜諾斯艾利斯、蒙特維多、亞松森、帕拉馬利波":["c_m180.mp3",[["聖保羅",0.02,0.955],["布宜諾斯艾利斯",1.055,2.59],["蒙特維多",2.69,3.915],["亞松森",4.015,5.055],["帕拉馬利波",5.155,6.46]]],
+"努克、南喬治亞島":["c_m120.mp3",[["努克",0.02,1.04],["南喬治亞島",1.14,2.42]]],
+"培亞、蓬塔德爾加達":["c_m60.mp3",[["培亞",0.02,0.96],["蓬塔德爾加達",1.06,2.605]]],
+"倫敦、都柏林、里斯本、雷克雅維克、阿克拉":["c_0.mp3",[["倫敦",0.02,0.725],["都柏林",0.825,1.95],["里斯本",2.05,3.0],["雷克雅維克",3.1,4.455],["阿克拉",4.555,5.5]]],
+"巴黎、柏林、羅馬、馬德里、阿姆斯特丹":["c_p60.mp3",[["巴黎",0.02,0.905],["柏林",1.005,1.83],["羅馬",1.93,2.765],["馬德里",2.865,3.82],["阿姆斯特丹",3.92,5.075]]],
+"開羅、開普敦、雅典、基輔、耶路撒冷":["c_p120.mp3",[["開羅",0.02,0.835],["開普敦",0.935,1.985],["雅典",2.085,3.155],["基輔",3.255,4.19],["耶路撒冷",4.29,5.45]]],
+"伊斯坦堡、莫斯科、利雅德、巴格達、奈洛比":["c_p180.mp3",[["伊斯坦堡",0.02,1.205],["莫斯科",1.305,2.38],["利雅德",2.48,4.055],["巴格達",4.155,5.165],["奈洛比",5.265,6.14]]],
+"德黑蘭":["c_p210.mp3",[["德黑蘭",0.02,0.975]]],
+"杜拜、馬斯喀特、巴庫、提比里斯、葉里溫":["c_p240.mp3",[["杜拜",0.02,1.5],["馬斯喀特",1.6,2.655],["巴庫",2.755,3.73],["提比里斯",3.83,4.995],["葉里溫",5.095,6.265]]],
+"喀布爾":["c_p270.mp3",[["喀布爾",0.02,0.97]]],
+"卡拉奇、塔什干、阿斯塔納、葉卡捷琳堡、馬列":["c_p300.mp3",[["卡拉奇",0.02,1.165],["塔什干",1.265,2.6],["阿斯塔納",2.7,3.885],["葉卡捷琳堡",3.985,5.36],["馬列",5.46,6.53]]],
+"新德里、可倫坡":["c_p330.mp3",[["新德里",0.02,0.91],["可倫坡",1.01,2.345]]],
+"加德滿都":["c_p345.mp3",[["加德滿都",0.02,1.21]]],
+"達卡、比什凱克、鄂木斯克、廷布":["c_p360.mp3",[["達卡",0.02,0.955],["比什凱克",1.055,2.45],["鄂木斯克",2.55,3.68],["廷布",3.78,4.59]]],
+"仰光":["c_p390.mp3",[["仰光",0.02,0.96]]],
+"雅加達、曼谷、河內、金邊、萬象":["c_p420.mp3",[["雅加達",0.02,0.975],["曼谷",1.075,1.955],["河內",2.055,2.845],["金邊",2.945,3.885],["萬象",3.985,4.855]]],
+"台北、北京、新加坡、吉隆坡、馬尼拉":["c_p480.mp3",[["台北",0.02,0.87],["北京",0.97,1.76],["新加坡",1.86,2.46],["吉隆坡",2.56,3.665],["馬尼拉",3.765,4.72]]],
+"東京、首爾、平壤、雅庫次克、帝力":["c_p540.mp3",[["東京",0.02,0.73],["首爾",0.83,1.83],["平壤",1.93,2.765],["雅庫次克",2.865,4.02],["帝力",4.12,4.975]]],
+"阿德雷德":["c_p570.mp3",[["阿德雷德",0.02,1.08]]],
+"雪梨、海參崴、莫士比港、阿加尼亞":["c_p600.mp3",[["雪梨",0.02,0.875],["海參崴",0.975,1.985],["莫士比港",2.085,3.82],["阿加尼亞",3.92,4.975]]],
+"努美亞、荷尼阿拉、維拉港、馬加丹、帕利基爾":["c_p660.mp3",[["努美亞",0.02,1.465],["荷尼阿拉",1.565,3.28],["維拉港",3.38,4.62],["馬加丹",4.72,5.745],["帕利基爾",5.845,7.35]]],
+"奧克蘭、蘇瓦、塔拉瓦、馬久羅、富納富提":["c_p720.mp3",[["奧克蘭",0.02,1.19],["蘇瓦",1.29,2.2],["塔拉瓦",2.3,3.49],["馬久羅",3.59,5.055],["富納富提",5.155,6.38]]],
+"查坦群島":["c_p765.mp3",[["查坦群島",0.02,1.27]]],
+"阿庇亞、努瓜婁發":["c_p780.mp3",[["阿庇亞",0.02,1.095],["努瓜婁發",1.195,2.5]]],
+"聖誕島":["c_p840.mp3",[["聖誕島",0.02,1.19]]],
+"拉哥斯、巴黎、柏林、羅馬、馬德里":["c_p60a.mp3",[["拉哥斯",0.02,1.155],["巴黎",1.255,2.14],["柏林",2.24,3.065],["羅馬",3.165,4.0],["馬德里",4.1,5.055]]],
+"金夏沙、巴黎、柏林、羅馬、馬德里":["c_p60b.mp3",[["金夏沙",0.02,1.71],["巴黎",1.81,2.695],["柏林",2.795,3.62],["羅馬",3.72,4.555],["馬德里",4.655,5.61]]],
+"胡志明市、雅加達、曼谷、金邊、萬象":["c_p420a.mp3",[["胡志明市",0.02,1.22],["雅加達",1.32,2.275],["曼谷",2.375,3.255],["金邊",3.355,4.295],["萬象",4.395,5.265]]]
+};
+var TIME_IDX = [
+[[0.03,2.36],[2.84,5.26],[5.74,8.22],[8.7,11.235],[11.715,14.28],[14.76,17.225],[17.705,20.22],[20.7,23.225],[23.705,26.18],[26.66,29.16],[29.64,32.17],[32.65,35.28],[35.76,38.435],[38.915,41.58],[42.06,44.73],[45.21,47.87],[48.35,50.97],[51.45,54.08],[54.56,57.15],[57.63,60.255],[60.735,63.275],[63.755,66.415],[66.895,69.595],[70.075,72.775],[73.255,75.94],[76.42,79.07],[79.55,82.265],[82.745,85.46],[85.94,88.64],[89.12,91.795],[92.275,94.87],[95.35,98.05],[98.53,101.34],[101.82,104.495],[104.975,107.67],[108.15,110.85],[111.33,114.095],[114.575,117.345],[117.825,120.535],[121.015,123.705],[124.185,126.78],[127.26,129.97],[130.45,133.23],[133.71,136.435],[136.915,139.63],[140.11,142.79],[143.27,145.95],[146.43,149.125],[149.605,152.365],[152.845,155.595],[156.075,158.645],[159.125,161.805],[162.285,165.01],[165.49,168.205],[168.685,171.395],[171.875,174.55],[175.03,177.71],[178.19,180.88],[181.36,184.01],[184.49,187.165]],
+[[0.03,1.91],[2.39,4.36],[4.84,6.875],[7.355,9.44],[9.92,12.035],[12.515,14.53],[15.01,17.075],[17.555,19.63],[20.11,22.135],[22.615,24.665],[25.145,27.225],[27.705,29.885],[30.365,32.6],[33.08,35.295],[35.775,37.995],[38.475,40.685],[41.165,43.335],[43.815,45.995],[46.475,48.615],[49.095,51.27],[51.75,53.84],[54.32,56.53],[57.01,59.27],[59.75,62.0],[62.48,64.715],[65.195,67.395],[67.875,70.14],[70.62,72.885],[73.365,75.615],[76.095,78.32],[78.8,80.945],[81.425,83.68],[84.16,86.525],[87.005,89.23],[89.71,91.955],[92.435,94.685],[95.165,97.48],[97.96,100.28],[100.76,103.02],[103.5,105.74],[106.22,108.365],[108.845,111.105],[111.585,113.925],[114.405,116.68],[117.16,119.425],[119.905,122.135],[122.615,124.85],[125.33,127.575],[128.055,130.365],[130.845,133.145],[133.625,135.745],[136.225,138.455],[138.935,141.22],[141.7,143.97],[144.45,146.71],[147.19,149.415],[149.895,152.12],[152.6,154.84],[155.32,157.525],[158.005,160.23]],
+[[0.03,1.92],[2.4,4.38],[4.86,6.905],[7.385,9.48],[9.96,12.09],[12.57,14.595],[15.075,17.15],[17.63,19.715],[20.195,22.235],[22.715,24.78],[25.26,27.35],[27.83,30.02],[30.5,32.745],[33.225,35.455],[35.935,38.17],[38.65,40.87],[41.35,43.535],[44.015,46.205],[46.685,48.84],[49.32,51.505],[51.985,54.09],[54.57,56.79],[57.27,59.54],[60.02,62.28],[62.76,65.005],[65.485,67.695],[68.175,70.45],[70.93,73.205],[73.685,75.95],[76.43,78.665],[79.145,81.3],[81.78,84.045],[84.525,86.9],[87.38,89.62],[90.1,92.36],[92.84,95.1],[95.58,97.905],[98.385,100.715],[101.195,103.47],[103.95,106.205],[106.685,108.845],[109.325,111.595],[112.075,114.425],[114.905,117.195],[117.675,119.95],[120.43,122.675],[123.155,125.4],[125.88,128.14],[128.62,130.945],[131.425,133.735],[134.215,136.35],[136.83,139.075],[139.555,141.85],[142.33,144.61],[145.09,147.36],[147.84,150.075],[150.555,152.795],[153.275,155.525],[156.005,158.22],[158.7,160.94]],
+[[0.03,1.945],[2.425,4.43],[4.91,6.98],[7.46,9.58],[10.06,12.21],[12.69,14.74],[15.22,17.315],[17.795,19.905],[20.385,22.445],[22.925,25.01],[25.49,27.605],[28.085,30.3],[30.78,33.045],[33.525,35.775],[36.255,38.51],[38.99,41.23],[41.71,43.915],[44.395,46.61],[47.09,49.265],[49.745,51.955],[52.435,54.56],[55.04,57.28],[57.76,60.05],[60.53,62.815],[63.295,65.565],[66.045,68.275],[68.755,71.055],[71.535,73.835],[74.315,76.6],[77.08,79.34],[79.82,82.0],[82.48,84.765],[85.245,87.64],[88.12,90.38],[90.86,93.14],[93.62,95.905],[96.385,98.735],[99.215,101.57],[102.05,104.345],[104.825,107.1],[107.58,109.76],[110.24,112.53],[113.01,115.38],[115.86,118.17],[118.65,120.95],[121.43,123.695],[124.175,126.44],[126.92,129.2],[129.68,132.025],[132.505,134.84],[135.32,137.475],[137.955,140.22],[140.7,143.015],[143.495,145.795],[146.275,148.57],[149.05,151.305],[151.785,154.045],[154.525,156.795],[157.275,159.51],[159.99,162.25]],
+[[0.03,1.865],[2.345,4.27],[4.75,6.735],[7.215,9.255],[9.735,11.805],[12.285,14.255],[14.735,16.755],[17.235,19.265],[19.745,21.725],[22.205,24.21],[24.69,26.725],[27.205,29.34],[29.82,32.005],[32.485,34.655],[35.135,37.315],[37.795,39.96],[40.44,42.57],[43.05,45.185],[45.665,47.765],[48.245,50.375],[50.855,52.905],[53.385,55.55],[56.03,58.235],[58.715,60.92],[61.4,63.59],[64.07,66.225],[66.705,68.925],[69.405,71.625],[72.105,74.315],[74.795,76.975],[77.455,79.555],[80.035,82.245],[82.725,85.04],[85.52,87.7],[88.18,90.385],[90.865,93.07],[93.55,95.82],[96.3,98.575],[99.055,101.275],[101.755,103.95],[104.43,106.53],[107.01,109.225],[109.705,111.995],[112.475,114.705],[115.185,117.405],[117.885,120.07],[120.55,122.74],[123.22,125.425],[125.905,128.17],[128.65,130.905],[131.385,133.465],[133.945,136.135],[136.615,138.845],[139.325,141.55],[142.03,144.245],[144.725,146.905],[147.385,149.57],[150.05,152.245],[152.725,154.885],[155.365,157.55]],
+[[0.03,1.95],[2.43,4.44],[4.92,6.995],[7.475,9.6],[10.08,12.24],[12.72,14.775],[15.255,17.36],[17.84,19.955],[20.435,22.505],[22.985,25.08],[25.56,27.68],[28.16,30.38],[30.86,33.135],[33.615,35.875],[36.355,38.62],[39.1,41.35],[41.83,44.045],[44.525,46.745],[47.225,49.41],[49.89,52.105],[52.585,54.72],[55.2,57.45],[57.93,60.23],[60.71,63.0],[63.48,65.755],[66.235,68.475],[68.955,71.26],[71.74,74.045],[74.525,76.82],[77.3,79.565],[80.045,82.23],[82.71,85.005],[85.485,87.89],[88.37,90.64],[91.12,93.41],[93.89,96.18],[96.66,99.015],[99.495,101.855],[102.335,104.64],[105.12,107.405],[107.885,110.075],[110.555,112.855],[113.335,115.715],[116.195,118.51],[118.99,121.295],[121.775,124.05],[124.53,126.805],[127.285,129.575],[130.055,132.41],[132.89,135.23],[135.71,137.875],[138.355,140.63],[141.11,143.435],[143.915,146.225],[146.705,149.01],[149.49,151.755],[152.235,154.505],[154.985,157.265],[157.745,159.99],[160.47,162.74]],
+[[0.03,1.985],[2.465,4.51],[4.99,7.105],[7.585,9.745],[10.225,12.415],[12.895,14.985],[15.465,17.605],[18.085,20.235],[20.715,22.815],[23.295,25.42],[25.9,28.055],[28.535,30.79],[31.27,33.585],[34.065,36.355],[36.835,39.13],[39.61,41.895],[42.375,44.62],[45.1,47.355],[47.835,50.05],[50.53,52.78],[53.26,55.425],[55.905,58.19],[58.67,61.01],[61.49,63.815],[64.295,66.605],[67.085,69.36],[69.84,72.18],[72.66,75.0],[75.48,77.81],[78.29,80.59],[81.07,83.29],[83.77,86.1],[86.58,89.025],[89.505,91.805],[92.285,94.61],[95.09,97.415],[97.895,100.285],[100.765,103.16],[103.64,105.975],[106.455,108.77],[109.25,111.47],[111.95,114.285],[114.765,117.185],[117.665,120.015],[120.495,122.835],[123.315,125.62],[126.1,128.41],[128.89,131.21],[131.69,134.075],[134.555,136.93],[137.41,139.605],[140.085,142.39],[142.87,145.23],[145.71,148.055],[148.535,150.87],[151.35,153.65],[154.13,156.435],[156.915,159.23],[159.71,161.99],[162.47,164.77]],
+[[0.03,2.01],[2.49,4.555],[5.035,7.155],[7.635,9.82],[10.3,12.515],[12.995,15.105],[15.585,17.745],[18.225,20.395],[20.875,23.0],[23.48,25.63],[26.11,28.285],[28.765,31.04],[31.52,33.84],[34.32,36.635],[37.115,39.435],[39.915,42.22],[42.7,44.97],[45.45,47.725],[48.205,50.445],[50.925,53.195],[53.675,55.865],[56.345,58.65],[59.13,61.47],[61.95,64.295],[64.775,67.105],[67.585,69.88],[70.36,72.725],[73.205,75.565],[76.045,78.395],[78.875,81.205],[81.685,83.925],[84.405,86.755],[87.235,89.685],[90.165,92.49],[92.97,95.315],[95.795,98.14],[98.62,101.03],[101.51,103.925],[104.405,106.765],[107.245,109.585],[110.065,112.31],[112.79,115.145],[115.625,118.05],[118.53,120.905],[121.385,123.745],[124.225,126.555],[127.035,129.365],[129.845,132.19],[132.67,135.08],[135.56,137.955],[138.435,140.655],[141.135,143.465],[143.945,146.31],[146.79,149.155],[149.635,151.99],[152.47,154.79],[155.27,157.595],[158.075,160.41],[160.89,163.19],[163.67,165.995]],
+[[0.03,1.905],[2.385,4.35],[4.83,6.855],[7.335,9.415],[9.895,12.005],[12.485,14.495],[14.975,17.035],[17.515,19.585],[20.065,22.085],[22.565,24.61],[25.09,27.165],[27.645,29.82],[30.3,32.525],[33.005,35.215],[35.695,37.91],[38.39,40.595],[41.075,43.24],[43.72,45.895],[46.375,48.515],[48.995,51.165],[51.645,53.735],[54.215,56.42],[56.9,59.145],[59.625,61.87],[62.35,64.58],[65.06,67.255],[67.735,69.995],[70.475,72.735],[73.215,75.465],[75.945,78.165],[78.645,80.785],[81.265,83.515],[83.995,86.35],[86.83,89.05],[89.53,91.775],[92.255,94.5],[94.98,97.29],[97.77,100.085],[100.565,102.825],[103.305,105.54],[106.02,108.16],[108.64,110.895],[111.375,113.705],[114.185,116.455],[116.935,119.195],[119.675,121.9],[122.38,124.61],[125.09,127.335],[127.815,130.12],[130.6,132.895],[133.375,135.49],[135.97,138.195],[138.675,140.945],[141.425,143.69],[144.17,146.425],[146.905,149.125],[149.605,151.83],[152.31,154.545],[155.025,157.225],[157.705,159.93]],
+[[0.03,2.035],[2.515,4.615],[5.095,7.255],[7.735,9.95],[10.43,12.675],[13.155,15.3],[15.78,17.975],[18.455,20.66],[21.14,23.295],[23.775,25.955],[26.435,28.645],[29.125,31.435],[31.915,34.27],[34.75,37.095],[37.575,39.925],[40.405,42.745],[43.225,45.525],[46.005,48.315],[48.795,51.065],[51.545,53.85],[54.33,56.55],[57.03,59.37],[59.85,62.23],[62.71,65.09],[65.57,67.935],[68.415,70.745],[71.225,73.62],[74.1,76.495],[76.975,79.355],[79.835,82.19],[82.67,84.945],[85.425,87.81],[88.29,90.78],[91.26,93.615],[94.095,96.475],[96.955,99.335],[99.815,102.26],[102.74,105.19],[105.67,108.06],[108.54,110.91],[111.39,113.665],[114.145,116.535],[117.015,119.475],[119.955,122.36],[122.84,125.235],[125.715,128.075],[128.555,130.92],[131.4,133.775],[134.255,136.695],[137.175,139.605],[140.085,142.335],[142.815,145.175],[145.655,148.06],[148.54,150.94],[151.42,153.81],[154.29,156.645],[157.125,159.48],[159.96,162.33],[162.81,165.145],[165.625,167.98]],
+[[0.03,1.975],[2.455,4.49],[4.97,7.07],[7.55,9.7],[10.18,12.36],[12.84,14.915],[15.395,17.52],[18.0,20.14],[20.62,22.71],[23.19,25.305],[25.785,27.93],[28.41,30.655],[31.135,33.435],[33.915,36.195],[36.675,38.96],[39.44,41.71],[42.19,44.425],[44.905,47.15],[47.63,49.835],[50.315,52.55],[53.03,55.185],[55.665,57.935],[58.415,60.74],[61.22,63.535],[64.015,66.315],[66.795,69.055],[69.535,71.865],[72.345,74.675],[75.155,77.47],[77.95,80.245],[80.725,82.935],[83.415,85.73],[86.21,88.64],[89.12,91.41],[91.89,94.2],[94.68,96.995],[97.475,99.855],[100.335,102.72],[103.2,105.525],[106.005,108.31],[108.79,111.0],[111.48,113.8],[114.28,116.685],[117.165,119.505],[119.985,122.315],[122.795,125.09],[125.57,127.865],[128.345,130.655],[131.135,133.51],[133.99,136.355],[136.835,139.02],[139.5,141.795],[142.275,144.625],[145.105,147.435],[147.915,150.24],[150.72,153.005],[153.485,155.775],[156.255,158.555],[159.035,161.3],[161.78,164.07]],
+[[0.03,2.305],[2.785,5.15],[5.63,8.095],[8.575,11.06],[11.54,14.055],[14.535,16.95],[17.43,19.895],[20.375,22.85],[23.33,25.755],[26.235,28.685],[29.165,31.64],[32.12,34.7],[35.18,37.84],[38.32,40.935],[41.415,44.035],[44.515,47.12],[47.6,50.17],[50.65,53.225],[53.705,56.245],[56.725,59.295],[59.775,62.265],[62.745,65.35],[65.83,68.515],[68.995,71.64],[72.12,74.75],[75.23,77.825],[78.305,80.97],[81.45,84.11],[84.59,87.24],[87.72,90.35],[90.83,93.375],[93.855,96.505],[96.985,99.775],[100.255,102.88],[103.36,106.005],[106.485,109.135],[109.615,112.33],[112.81,115.53],[116.01,118.67],[119.15,121.79],[122.27,124.815],[125.295,127.95],[128.43,131.195],[131.675,134.35],[134.83,137.49],[137.97,140.6],[141.08,143.71],[144.19,146.835],[147.315,150.025],[150.505,153.205],[153.685,156.205],[156.685,159.315],[159.795,162.505],[162.985,165.65],[166.13,168.785],[169.265,171.885],[172.365,174.99],[175.47,178.105],[178.585,181.185],[181.665,184.29]],
+[[0.03,2.045],[2.525,4.635],[5.115,7.28],[7.76,9.99],[10.47,12.73],[13.21,15.365],[15.845,18.055],[18.535,20.755],[21.235,23.405],[23.885,26.08],[26.56,28.785],[29.265,31.585],[32.065,34.43],[34.91,37.27],[37.75,40.115],[40.595,42.945],[43.425,45.74],[46.22,48.54],[49.02,51.305],[51.785,54.1],[54.58,56.815],[57.295,59.645],[60.125,62.515],[62.995,65.385],[65.865,68.24],[68.72,71.06],[71.54,73.95],[74.43,76.835],[77.315,79.71],[80.19,82.555],[83.035,85.325],[85.805,88.2],[88.68,91.175],[91.655,94.025],[94.505,96.895],[97.375,99.77],[100.25,102.71],[103.19,105.655],[106.135,108.54],[109.02,111.405],[111.885,114.175],[114.655,117.055],[117.535,120.005],[120.485,122.905],[123.385,125.79],[126.27,128.645],[129.125,131.5],[131.98,134.37],[134.85,137.305],[137.785,140.23],[140.71,142.975],[143.455,145.83],[146.31,148.72],[149.2,151.61],[152.09,154.49],[154.97,157.335],[157.815,160.185],[160.665,163.045],[163.525,165.87],[166.35,168.72]],
+[[0.03,1.805],[2.285,4.155],[4.635,6.57],[7.05,9.04],[9.52,11.54],[12.02,13.94],[14.42,16.385],[16.865,18.845],[19.325,21.255],[21.735,23.69],[24.17,26.15],[26.63,28.715],[29.195,31.33],[31.81,33.93],[34.41,36.535],[37.015,39.125],[39.605,41.68],[42.16,44.24],[44.72,46.765],[47.245,49.32],[49.8,51.795],[52.275,54.385],[54.865,57.025],[57.505,59.655],[60.135,62.27],[62.75,64.85],[65.33,67.5],[67.98,70.145],[70.625,72.78],[73.26,75.395],[75.875,77.925],[78.405,80.56],[81.04,83.305],[83.785,85.915],[86.395,88.545],[89.025,91.18],[91.66,93.88],[94.36,96.585],[97.065,99.23],[99.71,101.855],[102.335,104.385],[104.865,107.025],[107.505,109.745],[110.225,112.405],[112.885,115.05],[115.53,117.665],[118.145,120.28],[120.76,122.91],[123.39,125.605],[126.085,128.29],[128.77,130.795],[131.275,133.41],[133.89,136.07],[136.55,138.72],[139.2,141.36],[141.84,143.965],[144.445,146.575],[147.055,149.195],[149.675,151.78],[152.26,154.39]],
+[[0.03,1.92],[2.4,4.38],[4.86,6.91],[7.39,9.485],[9.965,12.09],[12.57,14.595],[15.075,17.15],[17.63,19.715],[20.195,22.23],[22.71,24.77],[25.25,27.34],[27.82,30.01],[30.49,32.74],[33.22,35.445],[35.925,38.155],[38.635,40.855],[41.335,43.515],[43.995,46.185],[46.665,48.815],[49.295,51.48],[51.96,54.06],[54.54,56.76],[57.24,59.51],[59.99,62.25],[62.73,64.975],[65.455,67.665],[68.145,70.42],[70.9,73.175],[73.655,75.915],[76.395,78.635],[79.115,81.27],[81.75,84.015],[84.495,86.875],[87.355,89.59],[90.07,92.33],[92.81,95.07],[95.55,97.875],[98.355,100.685],[101.165,103.435],[103.915,106.165],[106.645,108.8],[109.28,111.55],[112.03,114.38],[114.86,117.145],[117.625,119.9],[120.38,122.62],[123.1,125.345],[125.825,128.08],[128.56,130.88],[131.36,133.67],[134.15,136.28],[136.76,139.0],[139.48,141.775],[142.255,144.535],[145.015,147.285],[147.765,150.0],[150.48,152.715],[153.195,155.445],[155.925,158.14],[158.62,160.855]],
+[[0.03,1.855],[2.335,4.25],[4.73,6.71],[7.19,9.225],[9.705,11.77],[12.25,14.21],[14.69,16.7],[17.18,19.205],[19.685,21.66],[22.14,24.14],[24.62,26.645],[27.125,29.25],[29.73,31.91],[32.39,34.555],[35.035,37.205],[37.685,39.84],[40.32,42.44],[42.92,45.045],[45.525,47.615],[48.095,50.215],[50.695,52.735],[53.215,55.37],[55.85,58.055],[58.535,60.73],[61.21,63.39],[63.87,66.015],[66.495,68.71],[69.19,71.4],[71.88,74.08],[74.56,76.74],[77.22,79.31],[79.79,81.99],[82.47,84.78],[85.26,87.435],[87.915,90.11],[90.59,92.79],[93.27,95.53],[96.01,98.275],[98.755,100.965],[101.445,103.635],[104.115,106.21],[106.69,108.895],[109.375,111.66],[112.14,114.365],[114.845,117.055],[117.535,119.715],[120.195,122.375],[122.855,125.05],[125.53,127.79],[128.27,130.515],[130.995,133.065],[133.545,135.725],[136.205,138.435],[138.915,141.13],[141.61,143.815],[144.295,146.465],[146.945,149.12],[149.6,151.785],[152.265,154.415],[154.895,157.07]],
+[[0.03,1.93],[2.41,4.405],[4.885,6.95],[7.43,9.54],[10.02,12.16],[12.64,14.68],[15.16,17.25],[17.73,19.83],[20.31,22.36],[22.84,24.915],[25.395,27.5],[27.98,30.185],[30.665,32.93],[33.41,35.65],[36.13,38.375],[38.855,41.085],[41.565,43.76],[44.24,46.445],[46.925,49.09],[49.57,51.77],[52.25,54.365],[54.845,57.075],[57.555,59.845],[60.325,62.6],[63.08,65.34],[65.82,68.045],[68.525,70.815],[71.295,73.585],[74.065,76.34],[76.82,79.07],[79.55,81.72],[82.2,84.475],[84.955,87.35],[87.83,90.08],[90.56,92.83],[93.31,95.585],[96.065,98.405],[98.885,101.23],[101.71,103.995],[104.475,106.74],[107.22,109.39],[109.87,112.15],[112.63,115.0],[115.48,117.78],[118.26,120.55],[121.03,123.285],[123.765,126.02],[126.5,128.77],[129.25,131.585],[132.065,134.39],[134.87,137.015],[137.495,139.75],[140.23,142.54],[143.02,145.31],[145.79,148.075],[148.555,150.8],[151.28,153.53],[154.01,156.27],[156.75,158.975],[159.455,161.705]],
+[[0.03,1.865],[2.345,4.27],[4.75,6.75],[7.23,9.27],[9.75,11.82],[12.3,14.27],[14.75,16.77],[17.25,19.28],[19.76,21.74],[22.22,24.225],[24.705,26.74],[27.22,29.355],[29.835,32.03],[32.51,34.68],[35.16,37.335],[37.815,39.98],[40.46,42.59],[43.07,45.205],[45.685,47.785],[48.265,50.395],[50.875,52.925],[53.405,55.57],[56.05,58.27],[58.75,60.955],[61.435,63.625],[64.105,66.26],[66.74,68.96],[69.44,71.66],[72.14,74.35],[74.83,77.01],[77.49,79.59],[80.07,82.28],[82.76,85.085],[85.565,87.745],[88.225,90.43],[90.91,93.115],[93.595,95.865],[96.345,98.62],[99.1,101.32],[101.8,103.995],[104.475,106.575],[107.055,109.27],[109.75,112.05],[112.53,114.765],[115.245,117.465],[117.945,120.13],[120.61,122.8],[123.28,125.485],[125.965,128.23],[128.71,130.965],[131.445,133.525],[134.005,136.195],[136.675,138.92],[139.4,141.625],[142.105,144.32],[144.8,146.98],[147.46,149.645],[150.125,152.32],[152.8,154.96],[155.44,157.625]],
+[[0.03,1.895],[2.375,4.33],[4.81,6.835],[7.315,9.385],[9.865,11.965],[12.445,14.445],[14.925,16.975],[17.455,19.515],[19.995,22.005],[22.485,24.52],[25.0,27.065],[27.545,29.71],[30.19,32.415],[32.895,35.095],[35.575,37.78],[38.26,40.455],[40.935,43.09],[43.57,45.735],[46.215,48.345],[48.825,50.985],[51.465,53.545],[54.025,56.22],[56.7,58.95],[59.43,61.665],[62.145,64.365],[64.845,67.03],[67.51,69.76],[70.24,72.49],[72.97,75.21],[75.69,77.9],[78.38,80.51],[80.99,83.23],[83.71,86.065],[86.545,88.755],[89.235,91.47],[91.95,94.185],[94.665,96.965],[97.445,99.75],[100.23,102.475],[102.955,105.18],[105.66,107.79],[108.27,110.51],[110.99,113.32],[113.8,116.06],[116.54,118.79],[119.27,121.485],[121.965,124.185],[124.665,126.9],[127.38,129.675],[130.155,132.44],[132.92,135.025],[135.505,137.72],[138.2,140.475],[140.955,143.21],[143.69,145.94],[146.42,148.63],[149.11,151.325],[151.805,154.03],[154.51,156.7],[157.18,159.395]],
+[[0.03,1.95],[2.43,4.44],[4.92,7.005],[7.485,9.61],[10.09,12.245],[12.725,14.78],[15.26,17.36],[17.84,19.955],[20.435,22.5],[22.98,25.07],[25.55,27.67],[28.15,30.37],[30.85,33.135],[33.615,35.87],[36.35,38.61],[39.09,41.335],[41.815,44.025],[44.505,46.725],[47.205,49.385],[49.865,52.075],[52.555,54.685],[55.165,57.41],[57.89,60.2],[60.68,62.97],[63.45,65.72],[66.2,68.435],[68.915,71.22],[71.7,74.005],[74.485,76.775],[77.255,79.52],[80.0,82.185],[82.665,84.955],[85.435,87.85],[88.33,90.595],[91.075,93.36],[93.84,96.13],[96.61,98.965],[99.445,101.805],[102.285,104.585],[105.065,107.345],[107.825,110.01],[110.49,112.785],[113.265,115.655],[116.135,118.45],[118.93,121.235],[121.715,123.985],[124.465,126.735],[127.215,129.5],[129.98,132.33],[132.81,135.15],[135.63,137.79],[138.27,140.54],[141.02,143.35],[143.83,146.135],[146.615,148.91],[149.39,151.655],[152.135,154.4],[154.88,157.155],[157.635,159.875],[160.355,162.62]],
+[[0.03,1.905],[2.385,4.35],[4.83,6.855],[7.335,9.415],[9.895,12.005],[12.485,14.495],[14.975,17.035],[17.515,19.585],[20.065,22.085],[22.565,24.61],[25.09,27.165],[27.645,29.82],[30.3,32.52],[33.0,35.21],[35.69,37.905],[38.385,40.585],[41.065,43.23],[43.71,45.88],[46.36,48.495],[48.975,51.145],[51.625,53.71],[54.19,56.39],[56.87,59.115],[59.595,61.84],[62.32,64.55],[65.03,67.225],[67.705,69.965],[70.445,72.705],[73.185,75.43],[75.91,78.135],[78.615,80.755],[81.235,83.48],[83.96,86.315],[86.795,89.015],[89.495,91.735],[92.215,94.46],[94.94,97.25],[97.73,100.045],[100.525,102.78],[103.26,105.495],[105.975,108.115],[108.595,110.845],[111.325,113.65],[114.13,116.4],[116.88,119.14],[119.62,121.845],[122.325,124.55],[125.03,127.27],[127.75,130.055],[130.535,132.83],[133.31,135.425],[135.905,138.13],[138.61,140.88],[141.36,143.62],[144.1,146.355],[146.835,149.05],[149.53,151.75],[152.23,154.46],[154.94,157.135],[157.615,159.835]],
+[[0.03,1.905],[2.385,4.355],[4.835,6.89],[7.37,9.455],[9.935,12.055],[12.535,14.55],[15.03,17.095],[17.575,19.65],[20.13,22.16],[22.64,24.695],[25.175,27.255],[27.735,29.915],[30.395,32.65],[33.13,35.35],[35.83,38.055],[38.535,40.745],[41.225,43.4],[43.88,46.06],[46.54,48.685],[49.165,51.34],[51.82,53.915],[54.395,56.605],[57.085,59.365],[59.845,62.095],[62.575,64.81],[65.29,67.49],[67.97,70.24],[70.72,72.985],[73.465,75.72],[76.2,78.435],[78.915,81.06],[81.54,83.795],[84.275,86.66],[87.14,89.37],[89.85,92.1],[92.58,94.83],[95.31,97.625],[98.105,100.425],[100.905,103.17],[103.65,105.895],[106.375,108.525],[109.005,111.265],[111.745,114.105],[114.585,116.865],[117.345,119.61],[120.09,122.325],[122.805,125.04],[125.52,127.77],[128.25,130.565],[131.045,133.345],[133.825,135.95],[136.43,138.665],[139.145,141.45],[141.93,144.2],[144.68,146.94],[147.42,149.645],[150.125,152.355],[152.835,155.075],[155.555,157.76],[158.24,160.47]],
+[[0.03,1.935],[2.415,4.41],[4.89,6.955],[7.435,9.545],[10.025,12.165],[12.645,14.685],[15.165,17.255],[17.735,19.835],[20.315,22.365],[22.845,24.92],[25.4,27.505],[27.985,30.19],[30.67,32.935],[33.415,35.655],[36.135,38.38],[38.86,41.09],[41.57,43.765],[44.245,46.45],[46.93,49.095],[49.575,51.77],[52.25,54.365],[54.845,57.075],[57.555,59.845],[60.325,62.6],[63.08,65.34],[65.82,68.045],[68.525,70.815],[71.295,73.585],[74.065,76.34],[76.82,79.065],[79.545,81.715],[82.195,84.47],[84.95,87.345],[87.825,90.075],[90.555,92.825],[93.305,95.58],[96.06,98.4],[98.88,101.225],[101.705,103.99],[104.47,106.735],[107.215,109.385],[109.865,112.145],[112.625,114.995],[115.475,117.775],[118.255,120.545],[121.025,123.28],[123.76,126.015],[126.495,128.765],[129.245,131.58],[132.06,134.385],[134.865,137.01],[137.49,139.745],[140.225,142.535],[143.015,145.305],[145.785,148.07],[148.55,150.795],[151.275,153.525],[154.005,156.265],[156.745,158.97],[159.45,161.7]],
+[[0.03,2.01],[2.49,4.56],[5.04,7.18],[7.66,9.845],[10.325,12.545],[13.025,15.14],[15.62,17.785],[18.265,20.44],[20.92,23.05],[23.53,25.68],[26.16,28.34],[28.82,31.1],[31.58,33.92],[34.4,36.72],[37.2,39.525],[40.005,42.315],[42.795,45.07],[45.55,47.83],[48.31,50.555],[51.035,53.31],[53.79,55.985],[56.465,58.775],[59.255,61.62],[62.1,64.45],[64.93,67.265],[67.745,70.045],[70.525,72.89],[73.37,75.735],[76.215,78.57],[79.05,81.375],[81.855,84.1],[84.58,86.935],[87.415,89.885],[90.365,92.69],[93.17,95.52],[96.0,98.35],[98.83,101.245],[101.725,104.145],[104.625,106.99],[107.47,109.81],[110.29,112.535],[113.015,115.375],[115.855,118.3],[118.78,121.155],[121.635,124.0],[124.48,126.815],[127.295,129.63],[130.11,132.46],[132.94,135.355],[135.835,138.24],[138.72,140.945],[141.425,143.76],[144.24,146.625],[147.105,149.475],[149.955,152.32],[152.8,155.125],[155.605,157.935],[158.415,160.755],[161.235,163.54],[164.02,166.35]]
+];
+var speechToken=0, speechPlaying=false, speechTimer=null, speechPoll=null;
+var timePreload=null; /* 城市播報期間預載時間 sprite 用的音訊元件（只載入、不播放） */
+function setSpeakingCity(name){
+  speakingCity=name;
+  document.querySelectorAll("[data-city]").forEach(function(el){
+    el.classList.toggle("speaking", el.getAttribute("data-city")===name);
+  });
+}
+var ICON_SPEAKER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+var ICON_STOP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+function updateVoiceBtn(){
+  var btn=$("#voiceBtn"); if(!btn) return;
+  btn.classList.toggle("show", selected!==null);
+  btn.classList.toggle("playing", speechPlaying);
+  btn.innerHTML=(speechPlaying?ICON_STOP+"停止":ICON_SPEAKER+"再唸一次");
+  btn.setAttribute("aria-label", speechPlaying?"停止播報":"再唸一次城市和時間");
+}
+function clearSpeechTimers(){
+  if(speechTimer){ clearTimeout(speechTimer); speechTimer=null; }
+  if(speechPoll){ clearInterval(speechPoll); speechPoll=null; }
+}
+/* 播報結束（自然播完／出錯／被停止共用）：停聲、清計時器、取消亮起 */
+function finishSpeech(token){
+  if(token!==undefined && token!==speechToken) return;
+  clearSpeechTimers();
+  speechPlaying=false;
+  var v=$("#voice");
+  if(v){
+    v.onended=null; v.onerror=null;
+    v.onloadedmetadata=null; v.onseeked=null;
+    v.pause();
+  }
+  setSpeakingCity(null);
+  updateVoiceBtn();
+}
+function stopSpeech(){
+  speechToken++; /* 舊播報的事件／計時器之後一律不理 */
+  finishSpeech();
+}
+/* play() 被瀏覽器擋下時稍等再試一次，仍不行才呼叫 onFail 安靜收尾 */
+function playVoice(token, onFail){
+  var v=$("#voice"), tries=0;
+  function attempt(){
+    if(token!==speechToken) return;
+    var pr=null;
+    try{ pr=v.play(); }catch(e){ pr=null; }
+    if(pr && pr.catch) pr.catch(function(){
+      if(token!==speechToken) return; /* 被新一次點選打斷，新的播報接手 */
+      if(++tries>1){ if(onFail) onFail(); return; }
+      setTimeout(attempt, 150);
+    });
+  }
+  attempt();
+}
+/* 城市整串檔：從頭播到尾，依索引秒數亮起正在唸的城市；
+   播完（或檔案出錯）接著播時間句。 */
+function playCitySeq(token, seq, timePlan){
+  var v=$("#voice"), timings=seq[1], src="assets/voice3/"+seq[0];
+  setSpeakingCity(timings[0][0]);
+  speechPoll=setInterval(function(){
+    if(token!==speechToken) return;
+    var t=v.currentTime, cur=timings[0][0];
+    for(var i=0;i<timings.length;i++){
+      if(t>=timings[i][1]-0.02) cur=timings[i][0];
+    }
+    if(cur!==speakingCity) setSpeakingCity(cur);
+  },50);
+  function next(){
+    if(token!==speechToken) return;
+    clearSpeechTimers();
+    if(timePlan) playTimeSeg(token, timePlan);
+    else finishSpeech(token);
+  }
+  v.onended=next;
+  v.onerror=next; /* 城市檔載不到就跳過，至少把時間唸完 */
+  v.onloadedmetadata=null; v.onseeked=null;
+  if(v.getAttribute("src")===src){
+    try{ v.currentTime=0; }catch(e){}
+  }else{
+    v.src=src;
+  }
+  playVoice(token, next);
+}
+/* 時間句 sprite：seek 到該分鐘語音開始前 70ms（靜音段）開始播，
+   語音結束後 90ms 準確停下，不串到下一分鐘；
+   用 20ms 輪詢 currentTime 檢查終點，另有計時器備援。 */
+function playTimeSeg(token, plan){
+  var v=$("#voice");
+  setSpeakingCity(null);
+  var seekTo=Math.max(0, plan.seg[0]-0.07);
+  var stopAt=plan.seg[1]+0.09;
+  var started=false, corrected=false, waited=0;
+  function begin(){
+    if(started || token!==speechToken) return;
+    /* seek 落點太晚（已切進語音開頭）就往前修正一次，避免吃掉字頭 */
+    if(!corrected && v.readyState>=1 && v.currentTime>plan.seg[0]+0.04){
+      corrected=true;
+      try{ v.currentTime=seekTo; }catch(e){}
+      speechTimer=setTimeout(begin, 700); /* seeked 沒觸發時的備援 */
+      return;
+    }
+    started=true;
+    clearSpeechTimers();
+    playVoice(token, function(){ finishSpeech(token); });
+    speechPoll=setInterval(function(){
+      if(token!==speechToken) return;
+      if(v.currentTime>=stopAt) finishSpeech(token);
+    },20);
+    speechTimer=setTimeout(function(){ finishSpeech(token); },
+      Math.max(600, (stopAt-seekTo)*1000+1500));
+  }
+  v.onended=function(){ finishSpeech(token); };
+  v.onerror=function(){ finishSpeech(token); };
+  v.onseeked=function(){ if(token===speechToken) begin(); };
+  v.onloadedmetadata=function(){
+    if(token!==speechToken) return;
+    try{ v.currentTime=seekTo; }catch(e){}
+  };
+  if(v.getAttribute("src")===plan.src && v.readyState>=1){
+    try{ v.currentTime=seekTo; }catch(e){}
+  }else{
+    v.src=plan.src;
+  }
+  /* 備援：metadata／seeked 若遲遲不來，確認位置對了才開始播，
+     絕不從檔案開頭誤播別的分鐘；等太久就安靜結束。 */
+  (function waitReady(){
+    speechTimer=setTimeout(function(){
+      if(started || token!==speechToken) return;
+      if(v.readyState>=1){
+        if(Math.abs(v.currentTime-seekTo)>0.3){
+          try{ v.currentTime=seekTo; }catch(e){}
+          if(++waited<=2){ waitReady(); return; }
+        }
+        begin();
+      }else if(++waited<=4){
+        waitReady();
+      }else{
+        finishSpeech(token);
+      }
+    }, waited?700:900);
+  })();
+}
+function speakZone(z){
+  stopSpeech();
+  var token=speechToken;
+  /* 所列城市：與地圖標籤、詳情列同一份列表（zoneCityList），
+     同一時區同一個國家只唸一次（+8 先唸台灣-台北）；
+     依城市順序查合併好的整串檔。 */
+  var list=zoneCityList(z);
+  var names=list.map(function(c){return c[0]});
+  var seq=CITY_SEQ[names.join("、")]||null;
+  /* 播報時間：「這裡的時間是……」用和右上時鐘同一個代表城市的當地時間
+     （含夏令時間），只唸時和分；唸時間時不亮任何城市標籤，
+     「這裡」指的是這個時區，不是某一個城市。 */
+  var focus=(selectedCity && selectedCity.off===z.off)?selectedCity:null;
+  var hero=focus?[focus.name,focus.country,focus.tz]:heroCity(z);
+  var f=fmtInTz(hero[2], new Date());
+  var p=f.time.split(":");
+  var timePlan=null;
+  if(p.length===2 && !isNaN(+p[0]) && !isNaN(+p[1])
+     && TIME_IDX[+p[0]] && TIME_IDX[+p[0]][+p[1]]){
+    timePlan={src:"assets/voice3/t_h"+pad(+p[0])+".mp3",
+              seg:TIME_IDX[+p[0]][+p[1]]};
+  }
+  if(!seq && !timePlan){ updateVoiceBtn(); return; }
+  speechPlaying=true;
+  updateVoiceBtn();
+  if(seq){
+    /* 點選當下、還在使用者手勢內就直接播城市整串（實機有聲音的做法） */
+    playCitySeq(token, seq, timePlan);
+    /* 城市播報期間先把時間 sprite 載入快取，輪到時間句時 seek 立刻開口；
+       只預載這一個檔，不播放、不干擾正在播的城市語音。 */
+    if(timePlan){
+      try{
+        if(!timePreload){ timePreload=new Audio(); timePreload.preload="auto"; }
+        if(timePreload.getAttribute("src")!==timePlan.src){
+          timePreload.src=timePlan.src; timePreload.load();
+        }
+      }catch(e){ /* 預載失敗不影響播放，輪到時照常載入 */ }
+    }
+  }else{
+    playTimeSeg(token, timePlan);
+  }
+}
+function initVoiceBtn(){
+  var btn=$("#voiceBtn"); if(!btn) return;
+  btn.addEventListener("click",function(){
+    if(speechPlaying){ stopSpeech(); return; }
+    var z=ZONES.filter(function(v){return v.off===selected})[0];
+    if(z) speakZone(z);
+  });
+  updateVoiceBtn();
+}
+/* 右上第二個時鐘：所選城市的時間；點色帶時是該時區代表城市（例如點 +9 顯示東京時間）。
+   數位與圓形都只顯示時和分，不顯示秒。 */
+function updateHeroClock(now){
+  var z=ZONES.filter(function(v){return v.off===selected})[0];
+  if(!z){
+    $("#heroLab").textContent="所選時區";
+    $("#heroClock").textContent="--:--";
+    $("#heroDate").textContent="點色帶或選城市";
+    setAnalog("heroAnalog", null);
+    return;
+  }
+  var c=(selectedCity && selectedCity.off===z.off)
+    ? [selectedCity.name,selectedCity.country,selectedCity.tz]
+    : heroCity(z);
+  var f=fmtInTz(c[2],now);
+  var ao=actualOffset(c[2],now);
+  $("#heroLab").innerHTML="<b>"+cityLabel(c[0],c[1])+"時間</b> "+offLabel(z.off);
+  $("#heroClock").textContent=f.time;
+  $("#heroDate").textContent=f.date+((ao!==null && ao!==z.off)?" · 夏令時間":"");
+  setAnalog("heroAnalog", f.time);
+}
+
+/* ===== 時鐘（只顯示時:分） ===== */
+function tick(){
+  var now=new Date();
+  var tp=fmtInTz("Asia/Taipei",now);
+  $("#taipeiClock").textContent=tp.time;
+  $("#taipeiDate").textContent=tp.date;
+  setAnalog("taipeiAnalog", tp.time);
+  updateHeroClock(now);
+  document.querySelectorAll("[data-stdtime]").forEach(function(el){
+    var st=stdTime(+el.getAttribute("data-stdtime"),now);
+    el.textContent=st.time;
+  });
+  document.querySelectorAll("[data-stddate]").forEach(function(el){
+    var st=stdTime(+el.getAttribute("data-stddate"),now);
+    el.textContent=st.date;
+  });
+  renderDetail(now);
+}
+
+/* ===== 啟動 ===== */
+buildAnalog($("#taipeiAnalog"));
+buildAnalog($("#heroAnalog"));
+buildMap();
+buildCards();
+initCityPicker();
+initSearch();
+initVoiceBtn();
+tick();
+setInterval(tick,1000);
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+</script>
+</body>
+</html>
