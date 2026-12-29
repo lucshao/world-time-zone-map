@@ -193,7 +193,7 @@
     <h1>世界時區地圖</h1>
     <div class="citypick">
       <select id="citySelect" aria-label="選擇城市">
-        <option value="" selected>選擇城市（世界30大＋各時區代表）</option>
+        <option value="" selected>選擇城市（世界大城市＋各時區代表）</option>
       </select>
     </div>
     <div class="clocks">
@@ -300,7 +300,7 @@ var ZONES = [
  {off:270, name:"阿富汗時間", region:"亞洲", frac:true,
   cities:[["喀布爾","阿富汗","Asia/Kabul",69.2,34.5]]},
  {off:300, name:"巴基斯坦時間", region:"亞洲",
-  cities:[["卡拉奇","巴基斯坦","Asia/Karachi",67.0,24.9],["塔什干","烏茲別克","Asia/Tashkent",69.2,41.3],["阿斯塔納","哈薩克","Asia/Almaty",71.4,51.2],["葉卡捷琳堡","俄羅斯","Asia/Yekaterinburg",60.6,56.8],["馬列","馬爾地夫","Indian/Maldives",73.5,4.2]]},
+  cities:[["伊斯蘭馬巴德","巴基斯坦","Asia/Karachi",73.1,33.7],["撒馬爾罕","烏茲別克","Asia/Samarkand",67.0,39.7],["阿拉木圖","哈薩克","Asia/Almaty",76.9,43.2],["馬列","馬爾地夫","Indian/Maldives",73.5,4.2]]},
  {off:330, name:"印度時間", region:"亞洲", frac:true,
   cities:[["新德里","印度","Asia/Kolkata",77.2,28.6],["可倫坡","斯里蘭卡","Asia/Colombo",79.9,6.9]]},
  {off:345, name:"尼泊爾時間", region:"亞洲", frac:true,
@@ -333,10 +333,11 @@ var ZONES = [
   note:"吉里巴斯萊恩群島（聖誕島）是全世界最早迎接新的一天的地方，比台灣快 6 小時。",
   cities:[["聖誕島","吉里巴斯（萊恩群島）","Pacific/Kiritimati",-157.4,1.9]]}
 ];
-/* ===== 城市選擇選單：世界30大城市（依人口規模大致排序）=====
+/* ===== 城市選擇選單：世界大城市（依人口規模大致排序）=====
    選單也遵守「同一時區同一個國家最多一次」：同國同區的大城市
    （例如上海、孟買、大阪）只留一個，空位由下一個不同國家的大城市補上。
-   沒有30大城市的時區，選單會自動補上該時區的代表城市，見 initCityPicker。 */
+   沒有大城市的時區，選單會自動補上該時區的代表城市，見 initCityPicker。
+   +5 原列的卡拉奇已依指定移除，該區代表城市伊斯蘭馬巴德由補上機制進選單。 */
 var TOP30_CITIES = [
  {name:"東京",country:"日本",tz:"Asia/Tokyo",lon:139.7,lat:35.7,off:540},
  {name:"新德里",country:"印度",tz:"Asia/Kolkata",lon:77.2,lat:28.6,off:330},
@@ -346,7 +347,6 @@ var TOP30_CITIES = [
  {name:"墨西哥城",country:"墨西哥",tz:"America/Mexico_City",lon:-99.1,lat:19.4,off:-360},
  {name:"北京",country:"中國",tz:"Asia/Shanghai",lon:116.4,lat:39.9,off:480},
  {name:"紐約",country:"美國",tz:"America/New_York",lon:-74.0,lat:40.7,off:-300},
- {name:"卡拉奇",country:"巴基斯坦",tz:"Asia/Karachi",lon:67.0,lat:24.9,off:300},
  {name:"伊斯坦堡",country:"土耳其",tz:"Europe/Istanbul",lon:29.0,lat:41.0,off:180},
  {name:"布宜諾斯艾利斯",country:"阿根廷",tz:"America/Argentina/Buenos_Aires",lon:-58.4,lat:-34.6,off:-180},
  {name:"拉哥斯",country:"奈及利亞",tz:"Africa/Lagos",lon:3.4,lat:6.5,off:60},
@@ -698,7 +698,7 @@ function selectZone(off, scrollDetail, city){
     c.classList.toggle("on", +c.getAttribute("data-off")===off);
   });
   /* 選單跟著同步：選城市時顯示該城市，點色帶／卡片時顯示該區代表城市
-     （每個時區的代表城市都在選單裡：不是30大，就是補上的代表城市） */
+     （每個時區的代表城市都在選單裡：不是大城市，就是補上的代表城市） */
   var z=ZONES.filter(function(v){return v.off===off})[0];
   var sel=$("#citySelect");
   if(sel && z) sel.value=cityKey(off, selectedCity?selectedCity.name:heroCity(z)[0]);
@@ -742,10 +742,10 @@ function initCityPicker(){
     group.appendChild(o);
   }
   var g1=document.createElement("optgroup");
-  g1.label="世界30大城市";
+  g1.label="世界大城市";
   TOP30_CITIES.forEach(function(c){addOption(g1,c)});
   sel.appendChild(g1);
-  /* 沒有30大城市的時區：補上該區代表城市（依時區由西到東） */
+  /* 沒有大城市的時區：補上該區代表城市（依時區由西到東） */
   var g2=document.createElement("optgroup");
   g2.label="其他時區代表城市";
   ZONES.forEach(function(z){
@@ -831,7 +831,14 @@ function setAnalog(id, hhmm){
    （同「威」）；「亞」唸 ㄧㄚˇ（同「雅」，含亞的 19 段）；
    法國／法屬的「法」唸四聲 ㄈㄚˋ；分鐘的二唸「二」不唸
    「兩」（十二分，不是十兩分；小時的「兩點」是正確唸法）；
-   札幌 ㄓㄚˊㄏㄨㄤˇ、平壤 ㄆㄧㄥˊㄖㄤˇ。
+   札幌 ㄓㄚˊㄏㄨㄤˇ、平壤 ㄆㄧㄥˊㄖㄤˇ；
+   +5 撒馬爾罕的「撒」唸 ㄙㄚˋ、「罕」唸 ㄏㄢˋ，兩個都四聲
+   （Shao 2026-12-29 明確指定四聲，台灣口語唸法；錄音稿用
+   同音字「薩馬爾汗」強制，馬 ㄇㄚˇ、爾 ㄦˇ 不變，
+   c_p300d.mp3；8 版候選中挑兩個字都是明確四聲高降的一版：
+   撒約 394→228Hz、罕約 298→165Hz，馬、爾也都完整。
+   其他三城沿用原錄音段，只換烏茲別克-撒馬爾罕這一段
+   重新串接，城市間 0.1 秒停頓，亮起時序已同步更新）。
    其餘國家-城市名稱已全面檢視台灣與中國聲調唸法不同的字
    （俄、崴、亞、法之外），沒有其他需要同音字修正的。
 
@@ -888,7 +895,7 @@ var CITY_SEQ = {
 "德黑蘭":["c_p210.mp3",[["德黑蘭",0.02,0.975]]],
 "杜拜、馬斯喀特、巴庫、提比里斯、葉里溫":["c_p240.mp3",[["杜拜",0.02,1.5],["馬斯喀特",1.6,2.655],["巴庫",2.755,3.73],["提比里斯",3.83,4.995],["葉里溫",5.095,6.265]]],
 "喀布爾":["c_p270.mp3",[["喀布爾",0.02,0.97]]],
-"卡拉奇、塔什干、阿斯塔納、葉卡捷琳堡、馬列":["c_p300.mp3",[["卡拉奇",0.02,1.165],["塔什干",1.265,2.6],["阿斯塔納",2.7,3.885],["葉卡捷琳堡",3.985,5.36],["馬列",5.46,6.53]]],
+"伊斯蘭馬巴德、撒馬爾罕、阿拉木圖、馬列":["c_p300d.mp3",[["伊斯蘭馬巴德",0.02,1.62],["撒馬爾罕",1.74,3.25],["阿拉木圖",3.37,4.64],["馬列",4.76,5.87]]],
 "新德里、可倫坡":["c_p330.mp3",[["新德里",0.02,0.91],["可倫坡",1.01,2.345]]],
 "加德滿都":["c_p345.mp3",[["加德滿都",0.02,1.21]]],
 "達卡、比什凱克、鄂木斯克、廷布":["c_p360.mp3",[["達卡",0.02,0.955],["比什凱克",1.055,2.45],["鄂木斯克",2.55,3.68],["廷布",3.78,4.59]]],
