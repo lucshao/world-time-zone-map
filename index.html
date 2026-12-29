@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="世界時區" />
+<meta name="screen-orientation" content="landscape" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon-180.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png" />
@@ -185,6 +186,54 @@
   footer{margin-top:16px;font-size:12.5px;color:var(--muted);text-align:center}
   footer a{color:var(--muted)}
   :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+  /* ---------- 預設橫式 ----------
+     橫式時完全維持上面的版面。直式開啟時把整個 .wrap 旋轉 90 度，
+     寬高互換填滿畫面（寬=畫面高、高=畫面寬），內容在旋轉後的
+     容器內捲動；點選、捲動座標由瀏覽器依 transform 換算，
+     地圖色帶、時鐘、下拉、語音按鈕都照常可點，不擋使用。
+     100dvh/100dvw 前先寫 100vh/100vw，舊 Safari 不支援 dvh 時
+     會用前一行（iPadOS 16.7 兩者都支援，dvh 讓工具列收合時
+     畫面仍剛好填滿）。旋轉後的安全區方向也跟著轉：
+     實體上方（瀏海）對應內容左邊、實體下方（Home 指示條）
+     對應內容右邊，所以 padding 左右分別加 inset-top/bottom。 */
+  @media (orientation:portrait){
+    html,body{height:100%;overflow:hidden}
+    body{padding-bottom:0}
+    .wrap{position:fixed;top:50%;left:50%;
+      width:100vh;width:100dvh;height:100vw;height:100dvw;
+      max-width:none;margin:0;overflow:auto;
+      -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+      transform:translate(-50%,-50%) rotate(90deg);
+      padding-top:calc(10px + env(safe-area-inset-right,0px));
+      padding-bottom:calc(30px + env(safe-area-inset-left,0px));
+      padding-left:calc(10px + env(safe-area-inset-top,0px));
+      padding-right:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .top h1{font-size:clamp(24px,3.5vh,32px);font-size:clamp(24px,3.5dvh,32px)}
+  }
+  /* 直式旋轉後的內容寬度等於畫面高度，但 @media 的寬度斷點看的是
+     實體寬度，會誤判成小螢幕。改用 min-height（=旋轉後寬度）把
+     560/900/980 三個斷點還原成橫式時的樣子。 */
+  @media (orientation:portrait) and (min-height:561px){
+    .clock{padding:7px 14px 8px 10px;gap:10px}
+    .analog{width:62px;height:62px}
+    .clock .lab{font-size:12px}
+    .clock .time{font-size:26px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+  }
+  @media (orientation:portrait) and (min-height:901px){
+    .clocks{order:0}
+    .citypick{order:0;flex-basis:280px;max-width:540px;margin:0 auto}
+  }
+  @media (orientation:portrait) and (min-height:980px){
+    .cols{grid-template-columns:380px 1fr}
+    .detail{position:sticky;top:14px}
+  }
+  /* 列印不旋轉，維持一般直式文件 */
+  @media print{
+    html,body{height:auto;overflow:visible}
+    .wrap{position:static;width:auto;height:auto;max-width:1440px;margin:0 auto;
+      overflow:visible;transform:none;padding:10px 10px 30px}
+  }
 </style>
 </head>
 <body>
