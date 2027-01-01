@@ -268,15 +268,15 @@ var ZONES = [
  {off:-540, name:"阿拉斯加時間", region:"美洲",
   cities:[["安克拉治","美國阿拉斯加","America/Anchorage",-149.9,61.2]]},
  {off:-480, name:"北美太平洋時間", region:"美洲",
-  cities:[["洛杉磯","美國","America/Los_Angeles",-118.2,34.1],["溫哥華","加拿大","America/Vancouver",-123.1,49.3],["提華納","墨西哥","America/Tijuana",-117.0,32.5]]},
+  cities:[["洛杉磯","美國","America/Los_Angeles",-118.2,34.1],["提華納","墨西哥","America/Tijuana",-117.0,32.5]]},
  {off:-420, name:"北美山區時間", region:"美洲",
-  cities:[["鳳凰城","美國亞利桑那州","America/Phoenix",-112.1,33.4],["卡加利","加拿大","America/Edmonton",-114.1,51.1],["馬薩特蘭","墨西哥","America/Mazatlan",-106.4,23.2]]},
+  cities:[["鳳凰城","美國亞利桑那州","America/Phoenix",-112.1,33.4],["溫哥華","加拿大","America/Vancouver",-123.1,49.3],["馬薩特蘭","墨西哥","America/Mazatlan",-106.4,23.2]]},
  {off:-360, name:"北美中部時間", region:"美洲",
-  cities:[["墨西哥城","墨西哥","America/Mexico_City",-99.1,19.4],["芝加哥","美國","America/Chicago",-87.6,41.9],["瓜地馬拉市","瓜地馬拉","America/Guatemala",-90.5,14.6],["溫尼伯","加拿大","America/Winnipeg",-97.1,49.9],["聖薩爾瓦多","薩爾瓦多","America/El_Salvador",-89.2,13.7]]},
+  cities:[["墨西哥城","墨西哥","America/Mexico_City",-99.1,19.4],["芝加哥","美國","America/Chicago",-87.6,41.9],["瓜地馬拉市","瓜地馬拉","America/Guatemala",-90.5,14.6],["卡加利","加拿大","America/Edmonton",-114.1,51.1],["聖薩爾瓦多","薩爾瓦多","America/El_Salvador",-89.2,13.7]]},
  {off:-300, name:"北美東部時間", region:"美洲",
-  cities:[["紐約","美國","America/New_York",-74.0,40.7],["多倫多","加拿大","America/Toronto",-79.4,43.7],["哈瓦那","古巴","America/Havana",-82.4,23.1],["波哥大","哥倫比亞","America/Bogota",-74.1,4.7],["利馬","秘魯","America/Lima",-77.0,-12.0]]},
+  cities:[["紐約","美國","America/New_York",-74.0,40.7],["多倫多","加拿大","America/Toronto",-79.4,43.7],["波哥大","哥倫比亞","America/Bogota",-74.1,4.7],["利馬","秘魯","America/Lima",-77.0,-12.0]]},
  {off:-240, name:"大西洋時間", region:"美洲",
-  cities:[["聖地牙哥","智利","America/Santiago",-70.7,-33.4],["卡拉卡斯","委內瑞拉","America/Caracas",-66.9,10.5],["拉巴斯","玻利維亞","America/La_Paz",-68.2,-16.5],["聖多明哥","多明尼加","America/Santo_Domingo",-69.9,18.5],["聖胡安","波多黎各","America/Puerto_Rico",-66.1,18.5]]},
+  cities:[["聖地牙哥","智利","America/Santiago",-70.7,-33.4],["卡拉卡斯","委內瑞拉","America/Caracas",-66.9,10.5],["拉巴斯","玻利維亞","America/La_Paz",-68.2,-16.5],["聖多明哥","多明尼加","America/Santo_Domingo",-69.9,18.5],["哈瓦那","古巴","America/Havana",-82.4,23.1]]},
  {off:-210, name:"紐芬蘭時間", region:"美洲", frac:true,
   cities:[["聖約翰斯","加拿大紐芬蘭","America/St_Johns",-52.7,47.6]]},
  {off:-180, name:"南美東部時間", region:"美洲",
@@ -337,7 +337,10 @@ var ZONES = [
    選單也遵守「同一時區同一個國家最多一次」：同國同區的大城市
    （例如上海、孟買、大阪）只留一個，空位由下一個不同國家的大城市補上。
    沒有大城市的時區，選單會自動補上該時區的代表城市，見 initCityPicker。
-   +5 原列的卡拉奇已依指定移除，該區代表城市伊斯蘭馬巴德由補上機制進選單。 */
+   +5 原列的卡拉奇已依指定移除，該區代表城市伊斯蘭馬巴德由補上機制進選單。
+   2027-01-01 時區規則更新後，溫哥華（UTC−7）、卡加利（UTC−6）、
+   哈瓦那（UTC−4）也列入選單，選了跳到正確欄位，
+   右上時鐘以固定偏移顯示（見 FIXED_CITY_OFF）。 */
 var TOP30_CITIES = [
  {name:"東京",country:"日本",tz:"Asia/Tokyo",lon:139.7,lat:35.7,off:540},
  {name:"新德里",country:"印度",tz:"Asia/Kolkata",lon:77.2,lat:28.6,off:330},
@@ -353,6 +356,7 @@ var TOP30_CITIES = [
  {name:"金夏沙",country:"剛果民主共和國",tz:"Africa/Kinshasa",lon:15.3,lat:-4.3,off:60},
  {name:"馬尼拉",country:"菲律賓",tz:"Asia/Manila",lon:121.0,lat:14.6,off:480},
  {name:"洛杉磯",country:"美國",tz:"America/Los_Angeles",lon:-118.2,lat:34.1,off:-480},
+ {name:"溫哥華",country:"加拿大",tz:"America/Vancouver",lon:-123.1,lat:49.3,off:-420},
  {name:"莫斯科",country:"俄羅斯",tz:"Europe/Moscow",lon:37.6,lat:55.8,off:180},
  {name:"巴黎",country:"法國",tz:"Europe/Paris",lon:2.4,lat:48.9,off:60},
  {name:"曼谷",country:"泰國",tz:"Asia/Bangkok",lon:100.5,lat:13.8,off:420},
@@ -362,7 +366,9 @@ var TOP30_CITIES = [
  {name:"利馬",country:"秘魯",tz:"America/Lima",lon:-77.0,lat:-12.0,off:-300},
  {name:"胡志明市",country:"越南",tz:"Asia/Ho_Chi_Minh",lon:106.7,lat:10.8,off:420},
  {name:"芝加哥",country:"美國",tz:"America/Chicago",lon:-87.6,lat:41.9,off:-360},
+ {name:"卡加利",country:"加拿大",tz:"America/Edmonton",lon:-114.1,lat:51.1,off:-360},
  {name:"波哥大",country:"哥倫比亞",tz:"America/Bogota",lon:-74.1,lat:4.7,off:-300},
+ {name:"哈瓦那",country:"古巴",tz:"America/Havana",lon:-82.4,lat:23.1,off:-240},
  {name:"利雅德",country:"沙烏地阿拉伯",tz:"Asia/Riyadh",lon:46.7,lat:24.7,off:180},
  {name:"聖地牙哥",country:"智利",tz:"America/Santiago",lon:-70.7,lat:-33.4,off:-240},
  {name:"馬德里",country:"西班牙",tz:"Europe/Madrid",lon:-3.7,lat:40.4,off:60},
@@ -450,6 +456,24 @@ function stdTime(off, date){
   var wd = ["週日","週一","週二","週三","週四","週五","週六"][t.getUTCDay()];
   return {time:pad(t.getUTCHours())+":"+pad(t.getUTCMinutes()),
           date:(t.getUTCMonth()+1)+"月"+t.getUTCDate()+"日 "+wd};
+}
+/* 2026 年時區規則變化（IANA 2026b/2026c/2026e/2026f，2027-01-01 更新）：
+   加拿大卑詩省溫哥華 2026-03-09 起全年 UTC−7、亞伯達省卡加利
+   2026-06-18 起全年 UTC−6、古巴哈瓦那 2026-11-01 未調回、
+   維持 UTC−4 到 2027-11-07。這三城的時間在程式內固定偏移，
+   不靠裝置內建的 IANA 資料（舊 iPad 的時區資料可能還沒更新、
+   會算錯）；詳情列、右上時鐘與時間播報都走 cityTime。
+   溫尼伯（2026-10-31 起全年 UTC−5）會與多倫多同欄同國家，
+   已移除；哈瓦那進 UTC−4 欄換下聖胡安。 */
+var FIXED_CITY_OFF = {"溫哥華":-420, "卡加利":-360, "哈瓦那":-240};
+function cityTime(name, tz, date){
+  if(FIXED_CITY_OFF.hasOwnProperty(name))
+    return stdTime(FIXED_CITY_OFF[name], date);
+  return fmtInTz(tz, date);
+}
+function cityActualOffset(name, tz, date){
+  if(FIXED_CITY_OFF.hasOwnProperty(name)) return FIXED_CITY_OFF[name];
+  return actualOffset(tz, date);
 }
 function diffText(off){
   var d = off - 480;
@@ -667,8 +691,8 @@ function renderDetail(now){
   var focus=(selectedCity && selectedCity.off===z.off)?selectedCity:null;
   var list=zoneCityList(z);
   var rows=list.map(function(c,i){
-    var f=fmtInTz(c[2], now);
-    var ao=actualOffset(c[2], now);
+    var f=cityTime(c[0], c[2], now);
+    var ao=cityActualOffset(c[0], c[2], now);
     var dst=(ao!==null && ao!==z.off)
       ? '<span class="dstbadge">夏令時間 '+offLabel(ao)+'</span>' : "";
     /* 標籤：所選城市／★台灣／代表城市（右上時鐘那個） */
@@ -731,8 +755,10 @@ var MENU_CITIES={};
 function initCityPicker(){
   var sel=$("#citySelect");
   if(!sel) return;
-  var covered={};
-  TOP30_CITIES.forEach(function(c){covered[c.off]=true});
+  var covered={}, inMenu={};
+  TOP30_CITIES.forEach(function(c){
+    covered[c.off]=true; inMenu[cityKey(c.off,c.name)]=true;
+  });
   function addOption(group,c){
     var key=cityKey(c.off,c.name);
     MENU_CITIES[key]=c;
@@ -745,12 +771,14 @@ function initCityPicker(){
   g1.label="世界大城市";
   TOP30_CITIES.forEach(function(c){addOption(g1,c)});
   sel.appendChild(g1);
-  /* 沒有大城市的時區：補上該區代表城市（依時區由西到東） */
+  /* 沒有大城市的時區：補上該區代表城市（依時區由西到東）；
+     有大城市但代表城市不在選單的時區（例如 UTC−7 的鳳凰城，
+     溫哥華進選單後）也補上，點色帶時選單才同步得到代表城市。 */
   var g2=document.createElement("optgroup");
   g2.label="其他時區代表城市";
   ZONES.forEach(function(z){
-    if(covered[z.off]) return;
     var c=heroCity(z);
+    if(covered[z.off] && inMenu[cityKey(z.off,c[0])]) return;
     addOption(g2,{name:c[0],country:c[1],tz:c[2],lon:c[3],lat:c[4],off:z.off});
   });
   sel.appendChild(g2);
@@ -839,6 +867,13 @@ function setAnalog(id, hhmm){
    撒約 394→228Hz、罕約 298→165Hz，馬、爾也都完整。
    其他三城沿用原錄音段，只換烏茲別克-撒馬爾罕這一段
    重新串接，城市間 0.1 秒停頓，亮起時序已同步更新）。
+   2027-01-01 依 2026 年時區規則變化更新 UTC−8／−7／−6／−5／−4
+   五欄城市（溫哥華移到 −7、卡加利移到 −6、溫尼伯移除、
+   哈瓦那移到 −4 換下聖胡安，見 FIXED_CITY_OFF 說明），
+   五欄整串以同一位女聲、zh_TW、語速 110 重錄
+   （c_m480b／c_m420b／c_m360b／c_m300b／c_m240b.mp3，
+   換新檔名避快取，舊檔已刪），城市間 0.1 秒停頓，
+   亮起時序依新錄音量測同步。
    其餘國家-城市名稱已全面檢視台灣與中國聲調唸法不同的字
    （俄、崴、亞、法之外），沒有其他需要同音字修正的。
 
@@ -879,11 +914,11 @@ var CITY_SEQ = {
 "檀香山、帕皮提、阿瓦魯阿":["c_m600.mp3",[["檀香山",0.02,0.945],["帕皮提",1.045,2.755],["阿瓦魯阿",2.855,4.17]]],
 "泰奧哈埃":["c_m570.mp3",[["泰奧哈埃",0.02,1.76]]],
 "安克拉治":["c_m540.mp3",[["安克拉治",0.02,1.02]]],
-"洛杉磯、溫哥華、提華納":["c_m480.mp3",[["洛杉磯",0.02,0.97],["溫哥華",1.07,2.025],["提華納",2.125,3.165]]],
-"鳳凰城、卡加利、馬薩特蘭":["c_m420.mp3",[["鳳凰城",0.02,0.92],["卡加利",1.02,1.99],["馬薩特蘭",2.09,3.325]]],
-"墨西哥城、芝加哥、瓜地馬拉市、溫尼伯、聖薩爾瓦多":["c_m360.mp3",[["墨西哥城",0.02,1.23],["芝加哥",1.33,2.21],["瓜地馬拉市",2.31,3.895],["溫尼伯",3.995,5.105],["聖薩爾瓦多",5.205,6.755]]],
-"紐約、多倫多、哈瓦那、波哥大、利馬":["c_m300.mp3",[["紐約",0.02,1.03],["多倫多",1.13,2.175],["哈瓦那",2.275,3.18],["波哥大",3.28,4.26],["利馬",4.36,5.155]]],
-"聖地牙哥、卡拉卡斯、拉巴斯、聖多明哥、聖胡安":["c_m240.mp3",[["聖地牙哥",0.02,1.13],["卡拉卡斯",1.23,2.69],["拉巴斯",2.79,3.865],["聖多明哥",3.965,5.325],["聖胡安",5.425,6.6]]],
+"洛杉磯、提華納":["c_m480b.mp3",[["洛杉磯",0.025,0.99],["提華納",1.09,2.15]]],
+"鳳凰城、溫哥華、馬薩特蘭":["c_m420b.mp3",[["鳳凰城",0.025,0.94],["溫哥華",1.04,2.035],["馬薩特蘭",2.135,3.435]]],
+"墨西哥城、芝加哥、瓜地馬拉市、卡加利、聖薩爾瓦多":["c_m360b.mp3",[["墨西哥城",0.025,1.225],["芝加哥",1.325,2.155],["瓜地馬拉市",2.255,3.655],["卡加利",3.755,4.63],["聖薩爾瓦多",4.73,6.325]]],
+"紐約、多倫多、波哥大、利馬":["c_m300b.mp3",[["紐約",0.025,0.72],["多倫多",0.82,1.725],["波哥大",1.825,3.145],["利馬",3.245,4.055]]],
+"聖地牙哥、卡拉卡斯、拉巴斯、聖多明哥、哈瓦那":["c_m240b.mp3",[["聖地牙哥",0.025,0.995],["卡拉卡斯",1.095,2.355],["拉巴斯",2.455,3.53],["聖多明哥",3.63,4.92],["哈瓦那",5.02,5.835]]],
 "聖約翰斯":["c_m210.mp3",[["聖約翰斯",0.02,1.21]]],
 "聖保羅、布宜諾斯艾利斯、蒙特維多、亞松森、帕拉馬利波":["c_m180.mp3",[["聖保羅",0.02,0.955],["布宜諾斯艾利斯",1.055,2.59],["蒙特維多",2.69,3.915],["亞松森",4.015,5.055],["帕拉馬利波",5.155,6.46]]],
 "努克、南喬治亞島":["c_m120.mp3",[["努克",0.02,1.04],["南喬治亞島",1.14,2.42]]],
@@ -1096,7 +1131,7 @@ function speakZone(z){
      「這裡」指的是這個時區，不是某一個城市。 */
   var focus=(selectedCity && selectedCity.off===z.off)?selectedCity:null;
   var hero=focus?[focus.name,focus.country,focus.tz]:heroCity(z);
-  var f=fmtInTz(hero[2], new Date());
+  var f=cityTime(hero[0], hero[2], new Date());
   var p=f.time.split(":");
   var timePlan=null;
   if(p.length===2 && !isNaN(+p[0]) && !isNaN(+p[1])
@@ -1147,8 +1182,8 @@ function updateHeroClock(now){
   var c=(selectedCity && selectedCity.off===z.off)
     ? [selectedCity.name,selectedCity.country,selectedCity.tz]
     : heroCity(z);
-  var f=fmtInTz(c[2],now);
-  var ao=actualOffset(c[2],now);
+  var f=cityTime(c[0],c[2],now);
+  var ao=cityActualOffset(c[0],c[2],now);
   $("#heroLab").innerHTML="<b>"+cityLabel(c[0],c[1])+"時間</b> "+offLabel(z.off);
   $("#heroClock").textContent=f.time;
   $("#heroDate").textContent=f.date+((ao!==null && ao!==z.off)?" · 夏令時間":"");
